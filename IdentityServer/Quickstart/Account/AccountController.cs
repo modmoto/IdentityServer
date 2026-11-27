@@ -312,9 +312,31 @@ namespace IdentityServer.Quickstart.Account
                 var user = await _userStore.FindByNameAsync(mail, CancellationToken.None);
                 var identityResult = await _userManager.CheckPasswordAsync(user, model.Password);
                 
-                if (identityResult)
+                if (identityResult && user.EmailConfirmed)
                 {
                     return await LoginUser(model, user, context);
+                }
+
+                if (identityResult)
+                {
+                    // correct password, but the email was never confirmed: send the confirmation link again
+                    var confirmToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+                    var name = user.Claims?.FirstOrDefault(c => c.ClaimType == JwtClaimTypes.GivenName)?.ClaimValue ?? user.UserName;
+                    var mailState = await _mailService.SendMail(user.Email, new NewAccountMail(name, confirmToken, model.ReturnUrl, user.Email));
+
+                    if (mailState == MailState.Sent)
+                    {
+                        return RedirectToAction("ConfirmMail", new ConfirmViewModel
+                        {
+                            Email = user.Email,
+                            ReturnUrl = model.ReturnUrl,
+                            MailSent = mailState
+                        });
+                    }
+
+                    ModelState.AddModelError(string.Empty, "Your email is not confirmed yet and we could not send a confirmation mail. Please try again later or contact support.");
+                    var unconfirmedVm = await BuildLoginViewModelAsync(model.ReturnUrl, model.Email);
+                    return View(unconfirmedVm);
                 }
 
                 await _events.RaiseAsync(new UserLoginFailureEvent(model.Email, "invalid credentials", clientId:context?.Client.ClientId));
