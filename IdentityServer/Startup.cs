@@ -1,5 +1,6 @@
 ﻿using System;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -33,6 +34,12 @@ namespace IdentityServer
             }, mongoIdentityOptions => {
                 mongoIdentityOptions.ConnectionString = Environment.GetEnvironmentVariable("MONGO_DB_CONNECTION_STRING");
             }).AddDefaultTokenProviders();
+
+            // Data Protection encrypts the login cookie ("remember me"). Without persisted keys every
+            // new container gets fresh keys and silently rejects the old cookie, so users must log in again.
+            services.AddDataProtection()
+                .PersistKeysToFileSystem(new System.IO.DirectoryInfo(System.IO.Path.Combine(WebEnvironment.ContentRootPath, "dataprotection-keys")))
+                .SetApplicationName("IdentityServer");
 
             services.AddIdentityServer(options =>
                 {

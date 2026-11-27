@@ -17,4 +17,8 @@ RUN dotnet publish "IdentityServer.csproj" -c Release -o /app/publish
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+# Mount points for persistent volumes (signing keys + Data Protection keys), owned by the app user
+USER root
+RUN mkdir -p /app/keys /app/dataprotection-keys && chown -R $APP_UID /app/keys /app/dataprotection-keys
+USER $APP_UID
 ENTRYPOINT ["dotnet", "IdentityServer.dll"]

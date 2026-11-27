@@ -13,7 +13,10 @@ services:
       - MAIL_PASSWORD=${MAIL_PASSWORD}
       - IS_TEST_MODE=${IS_TEST_MODE}
       - ASPNETCORE_HTTP_PORTS=80
-  
+    volumes:
+      - identity-server-keys-${CONTAINER_SUFFIX}:/app/keys
+      - identity-server-dataprotection-${CONTAINER_SUFFIX}:/app/dataprotection-keys
+
   mongo-db:
     image: mongo:6
     container_name: mongo-db-identity-server-${CONTAINER_SUFFIX}
@@ -35,3 +38,7 @@ networks:
 volumes:
   mongo-db-identity-server:
     name: mongo-db-identity-server-${CONTAINER_SUFFIX}
+  identity-server-keys-${CONTAINER_SUFFIX}:
+    name: identity-server-keys-${CONTAINER_SUFFIX}
+  identity-server-dataprotection-${CONTAINER_SUFFIX}:
+    name: identity-server-dataprotection-${CONTAINER_SUFFIX}
