@@ -26,6 +26,48 @@
   max-width: 28em !important;
 }
 
+/* "Sign in with Google" button, light rectangular theme from
+   https://developers.google.com/identity/branding-guidelines
+   (inline styles are blocked by the CSP, so this has to live here) */
+.btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  background-color: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  font-family: "Google Sans", Roboto, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: .25px;
+  transition: background-color .2s, box-shadow .2s;
+}
+
+.btn-google:hover,
+.btn-google:focus {
+  color: #1f1f1f;
+  text-decoration: none;
+  background-color: #f8fafd;
+  box-shadow: 0 1px 2px 0 rgba(60, 64, 67, .30), 0 1px 3px 1px rgba(60, 64, 67, .15);
+}
+
+.btn-google:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 2px;
+}
+
+.btn-google .google-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-right: 10px;
+}
+
 .grants-page .card {
   margin-top: 20px;
   border-bottom: 1px solid lightgray;
