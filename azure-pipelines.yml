@@ -1,7 +1,7 @@
 name: $(Build.BuildID)
 
 pool:
-  vmImage: "ubuntu-20.04"
+  vmImage: "ubuntu-latest"
 
 steps:
   - task: qetza.replacetokens.replacetokens-task.replacetokens@3
