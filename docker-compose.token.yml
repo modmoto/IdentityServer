@@ -16,8 +16,8 @@ services:
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
       - ASPNETCORE_HTTP_PORTS=80
     volumes:
-      - identity-server-keys-${CONTAINER_SUFFIX}:/app/keys
-      - identity-server-dataprotection-${CONTAINER_SUFFIX}:/app/dataprotection-keys
+      - identity-server-keys:/app/keys
+      - identity-server-dataprotection:/app/dataprotection-keys
 
   mongo-db:
     image: mongo:6
@@ -40,7 +40,7 @@ networks:
 volumes:
   mongo-db-identity-server:
     name: mongo-db-identity-server-${CONTAINER_SUFFIX}
-  identity-server-keys-${CONTAINER_SUFFIX}:
+  identity-server-keys:
     name: identity-server-keys-${CONTAINER_SUFFIX}
-  identity-server-dataprotection-${CONTAINER_SUFFIX}:
+  identity-server-dataprotection:
     name: identity-server-dataprotection-${CONTAINER_SUFFIX}
