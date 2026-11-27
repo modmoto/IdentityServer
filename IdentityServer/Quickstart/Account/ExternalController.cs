@@ -101,7 +101,9 @@ namespace IdentityServer.Quickstart.Account
 
             // the Google handler maps email/name to the ClaimTypes URIs, not to the JWT short names
             var email = (externalUser.FindFirst(ClaimTypes.Email) ?? externalUser.FindFirst(JwtClaimTypes.Email))?.Value;
-            var emailVerified = externalUser.FindFirst("email_verified")?.Value == "true";
+            // applies to every provider: it has to deliver an "email_verified" claim (OIDC providers send it in the
+            // id token, OAuth handlers need a ClaimActions mapping). A JSON boolean arrives as "True", so parse it.
+            var emailVerified = bool.TryParse(externalUser.FindFirst(JwtClaimTypes.EmailVerified)?.Value, out var verified) && verified;
             var name = (externalUser.FindFirst(ClaimTypes.Name) ?? externalUser.FindFirst(JwtClaimTypes.Name))?.Value ?? email;
 
             if (string.IsNullOrEmpty(email) || !emailVerified)
