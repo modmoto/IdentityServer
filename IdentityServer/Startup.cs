@@ -1,4 +1,5 @@
 ﻿using System;
+using Duende.IdentityServer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
@@ -49,15 +50,16 @@ namespace IdentityServer
                 .AddInMemoryApiScopes(Config.ApiScopes)
                 .AddInMemoryClients(Config.Clients)
                 .AddAspNetIdentity<MongoUser>();
-            
-            // services.AddAuthentication()
-            //     .AddGoogle("Google", options =>
-            //     {
-            //         options.SignInScheme = IdentityServerConstants.ExternalCookieAuthenticationScheme;
-            //
-            //         options.ClientId = "<insert here>";
-            //         options.ClientSecret = "<insert here>";
-            //     });
+
+            var emailService = services.BuildServiceProvider().GetService<IMailService>();
+            emailService.SendNewSeasonMails("01.02.", "02.02").Wait();
+            services.AddAuthentication()
+                .AddGoogle("Google", "Google", options =>
+                {
+                    options.SignInScheme = IdentityServerConstants.ExternalCookieAuthenticationScheme;
+                    options.ClientId = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID");
+                    options.ClientSecret = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_SECRET");
+                });
         }
 
         public void Configure(IApplicationBuilder app)

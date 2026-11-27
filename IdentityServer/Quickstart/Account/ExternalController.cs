@@ -3,15 +3,16 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using AspNetCore.Identity.Mongo.Model;
 using Duende.IdentityServer;
 using Duende.IdentityServer.Events;
 using Duende.IdentityServer.Services;
 using Duende.IdentityServer.Stores;
-using Duende.IdentityServer.Test;
 using IdentityModel;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 
@@ -21,22 +22,20 @@ namespace IdentityServer.Quickstart.Account
     [AllowAnonymous]
     public class ExternalController : Controller
     {
-        private readonly TestUserStore _users;
+        private readonly UserManager<MongoUser> _userManager;
         private readonly IIdentityServerInteractionService _interaction;
         private readonly IClientStore _clientStore;
         private readonly ILogger<ExternalController> _logger;
         private readonly IEventService _events;
 
         public ExternalController(
+            UserManager<MongoUser> userManager,
             IIdentityServerInteractionService interaction,
             IClientStore clientStore,
             IEventService events,
-            ILogger<ExternalController> logger,
-            TestUserStore users = null)
+            ILogger<ExternalController> logger)
         {
-            // this is where you would plug in your own custom identity management library (e.g. ASP.NET Identity)
-            _users = users ?? throw new Exception("Please call 'AddTestUsers(TestUsers.Users)' on the IIdentityServerBuilder in Startup or remove the TestUserStore from the AccountController.");
-
+            _userManager = userManager;
             _interaction = interaction;
             _clientStore = clientStore;
             _logger = logger;
@@ -57,14 +56,14 @@ namespace IdentityServer.Quickstart.Account
                 // user might have clicked on a malicious link - should be logged
                 throw new Exception("invalid return URL");
             }
-            
-            // start challenge and roundtrip the return URL and scheme 
+
+            // start challenge and roundtrip the return URL and scheme
             var props = new AuthenticationProperties
             {
-                RedirectUri = Url.Action(nameof(Callback)), 
+                RedirectUri = Url.Action(nameof(Callback)),
                 Items =
                 {
-                    { "returnUrl", returnUrl }, 
+                    { "returnUrl", returnUrl },
                     { "scheme", scheme },
                 }
             };
@@ -91,30 +90,41 @@ namespace IdentityServer.Quickstart.Account
                 _logger.LogDebug("External claims: {@claims}", externalClaims);
             }
 
-            // lookup our user and external provider info
-            var (user, provider, providerUserId, claims) = FindUserFromExternalProvider(result);
-            if (user == null)
+            var provider = result.Properties.Items["scheme"];
+            var externalUser = result.Principal;
+
+            // unique id of the user at the provider (sub for Google/OIDC)
+            var userIdClaim = externalUser.FindFirst(JwtClaimTypes.Subject) ??
+                              externalUser.FindFirst(ClaimTypes.NameIdentifier) ??
+                              throw new Exception("Unknown userid");
+            var providerUserId = userIdClaim.Value;
+
+            var email = externalUser.FindFirst(JwtClaimTypes.Email)?.Value;
+            var emailVerified = externalUser.FindFirst(JwtClaimTypes.EmailVerified)?.Value == "true";
+            var name = externalUser.FindFirst(JwtClaimTypes.Name)?.Value ?? email;
+
+            if (string.IsNullOrEmpty(email) || !emailVerified)
             {
-                // this might be where you might initiate a custom workflow for user registration
-                // in this sample we don't show how that would be done, as our sample implementation
-                // simply auto-provisions new external user
-                user = AutoProvisionUser(provider, providerUserId, claims);
+                // we only accept providers that verified the email, otherwise accounts could be hijacked by linking
+                throw new Exception("External account has no verified email address");
             }
 
-            // this allows us to collect any additional claims or properties
-            // for the specific protocols used and store them in the local auth cookie.
-            // this is typically used to store data needed for signout from those protocols.
-            var additionalLocalClaims = new List<Claim>();
-            var localSignInProps = new AuthenticationProperties();
-            ProcessLoginCallback(result, additionalLocalClaims, localSignInProps);
-            
-            // issue authentication cookie for user
-            var isuser = new IdentityServerUser(user.SubjectId)
+            var user = await FindOrCreateUser(provider, providerUserId, email, name);
+
+            // issue authentication cookie for user, same lifetime as local logins
+            var isuser = new IdentityServerUser(user.Id.ToString())
             {
-                DisplayName = user.Username,
+                DisplayName = user.UserName,
                 IdentityProvider = provider,
-                AdditionalClaims = additionalLocalClaims
             };
+
+            var localSignInProps = new AuthenticationProperties
+            {
+                IsPersistent = true,
+                AllowRefresh = true,
+                ExpiresUtc = DateTimeOffset.UtcNow.AddYears(10),
+            };
+            ProcessLoginCallback(result, localSignInProps);
 
             await HttpContext.SignInAsync(isuser, localSignInProps);
 
@@ -126,63 +136,69 @@ namespace IdentityServer.Quickstart.Account
 
             // check if external login is in the context of an OIDC request
             var context = await _interaction.GetAuthorizationContextAsync(returnUrl);
-            await _events.RaiseAsync(new UserLoginSuccessEvent(provider, providerUserId, user.SubjectId, user.Username, true, context?.Client.ClientId));
+            await _events.RaiseAsync(new UserLoginSuccessEvent(provider, providerUserId, user.Id.ToString(), user.UserName, true, context?.Client.ClientId));
 
-            if (context != null)
+            if (context != null && context.IsNativeClient())
             {
-                if (context.IsNativeClient())
-                {
-                    // The client is native, so this change in how to
-                    // return the response is for better UX for the end user.
-                    return this.LoadingPage("Redirect", returnUrl);
-                }
+                // The client is native, so this change in how to
+                // return the response is for better UX for the end user.
+                return this.LoadingPage("Redirect", returnUrl);
             }
 
             return Redirect(returnUrl);
         }
 
-        private (TestUser user, string provider, string providerUserId, IEnumerable<Claim> claims) FindUserFromExternalProvider(AuthenticateResult result)
+        /// <summary>
+        /// Finds the local user linked to this external login. If none exists, links an existing
+        /// account with the same (verified) email or creates a new one.
+        /// </summary>
+        private async Task<MongoUser> FindOrCreateUser(string provider, string providerUserId, string email, string name)
         {
-            var externalUser = result.Principal;
+            var user = await _userManager.FindByLoginAsync(provider, providerUserId);
+            if (user != null)
+            {
+                return user;
+            }
 
-            // try to determine the unique id of the external user (issued by the provider)
-            // the most common claim type for that are the sub claim and the NameIdentifier
-            // depending on the external provider, some other claim type might be used
-            var userIdClaim = externalUser.FindFirst(JwtClaimTypes.Subject) ??
-                              externalUser.FindFirst(ClaimTypes.NameIdentifier) ??
-                              throw new Exception("Unknown userid");
+            user = await _userManager.FindByEmailAsync(email);
+            if (user != null && !user.EmailConfirmed)
+            {
+                // an unconfirmed local account could have been created by someone else with this address
+                throw new Exception("A local account with this email exists but is not confirmed");
+            }
 
-            // remove the user id claim so we don't include it as an extra claim if/when we provision the user
-            var claims = externalUser.Claims.ToList();
-            claims.Remove(userIdClaim);
+            if (user == null)
+            {
+                user = new MongoUser
+                {
+                    UserName = email,
+                    Email = email,
+                    EmailConfirmed = true,
+                    Claims = new List<IdentityUserClaim<string>>
+                    {
+                        new() { ClaimType = JwtClaimTypes.GivenName, ClaimValue = name },
+                    },
+                };
 
-            var provider = result.Properties.Items["scheme"];
-            var providerUserId = userIdClaim.Value;
+                var created = await _userManager.CreateAsync(user);
+                if (!created.Succeeded)
+                {
+                    throw new Exception("Could not create user: " + string.Join(", ", created.Errors.Select(e => e.Description)));
+                }
+            }
 
-            // find external user
-            var user = _users.FindByExternalProvider(provider, providerUserId);
+            var added = await _userManager.AddLoginAsync(user, new UserLoginInfo(provider, providerUserId, provider));
+            if (!added.Succeeded)
+            {
+                throw new Exception("Could not link external login: " + string.Join(", ", added.Errors.Select(e => e.Description)));
+            }
 
-            return (user, provider, providerUserId, claims);
-        }
-
-        private TestUser AutoProvisionUser(string provider, string providerUserId, IEnumerable<Claim> claims)
-        {
-            var user = _users.AutoProvisionUser(provider, providerUserId, claims.ToList());
             return user;
         }
 
         // if the external login is OIDC-based, there are certain things we need to preserve to make logout work
-        // this will be different for WS-Fed, SAML2p or other protocols
-        private void ProcessLoginCallback(AuthenticateResult externalResult, List<Claim> localClaims, AuthenticationProperties localSignInProps)
+        private void ProcessLoginCallback(AuthenticateResult externalResult, AuthenticationProperties localSignInProps)
         {
-            // if the external system sent a session id claim, copy it over
-            // so we can use it for single sign-out
-            var sid = externalResult.Principal.Claims.FirstOrDefault(x => x.Type == JwtClaimTypes.SessionId);
-            if (sid != null)
-            {
-                localClaims.Add(new Claim(JwtClaimTypes.SessionId, sid.Value));
-            }
-
             // if the external provider issued an id_token, we'll keep it for signout
             var idToken = externalResult.Properties.GetTokenValue("id_token");
             if (idToken != null)

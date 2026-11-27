@@ -12,6 +12,8 @@ services:
       - IDENTITY_BASE_URI=${IDENTITY_BASE_URI}
       - MAIL_PASSWORD=${MAIL_PASSWORD}
       - IS_TEST_MODE=${IS_TEST_MODE}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
       - ASPNETCORE_HTTP_PORTS=80
     volumes:
       - identity-server-keys-${CONTAINER_SUFFIX}:/app/keys
