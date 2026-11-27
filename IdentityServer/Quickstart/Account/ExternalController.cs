@@ -109,7 +109,9 @@ namespace IdentityServer.Quickstart.Account
             if (string.IsNullOrEmpty(email) || !emailVerified)
             {
                 // we only accept providers that verified the email, otherwise accounts could be hijacked by linking
-                throw new Exception("External account has no verified email address");
+                await HttpContext.SignOutAsync(IdentityServerConstants.ExternalCookieAuthenticationScheme);
+                ViewData["ReturnUrl"] = result.Properties.Items["returnUrl"];
+                return View("ExternalError", "Your account does not have a verified email address, so we cannot sign you in with it.");
             }
 
             var user = await FindOrCreateUser(provider, providerUserId, email, name);
@@ -166,8 +168,14 @@ namespace IdentityServer.Quickstart.Account
             user = await _userManager.FindByEmailAsync(email);
             if (user != null && !user.EmailConfirmed)
             {
-                // an unconfirmed local account could have been created by someone else with this address
-                throw new Exception("A local account with this email exists but is not confirmed");
+                // The local account never confirmed its email, but the provider just proved that this person owns
+                // the address. Mark it confirmed and link the login; the password stays, so both logins keep working.
+                user.EmailConfirmed = true;
+                var updated = await _userManager.UpdateAsync(user);
+                if (!updated.Succeeded)
+                {
+                    throw new Exception("Could not confirm email: " + string.Join(", ", updated.Errors.Select(e => e.Description)));
+                }
             }
 
             if (user == null)

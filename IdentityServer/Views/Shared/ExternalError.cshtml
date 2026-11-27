@@ -1,0 +1,9 @@
+@model string
+
+<div class="container">
+    <div class="lead">
+        <h1>Sign in failed</h1>
+        <p>@Model</p>
+    </div>
+    <a class="btn btn-primary" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]">Back to login</a>
+</div>
