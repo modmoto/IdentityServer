@@ -51,8 +51,6 @@ namespace IdentityServer
                 .AddInMemoryClients(Config.Clients)
                 .AddAspNetIdentity<MongoUser>();
 
-            var emailService = services.BuildServiceProvider().GetService<IMailService>();
-            emailService.SendNewSeasonMails("01.02.", "02.02").Wait();
             services.AddAuthentication()
                 .AddGoogle("Google", "Google", options =>
                 {
