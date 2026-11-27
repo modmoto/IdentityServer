@@ -1,6 +1,7 @@
 ﻿using System;
 using Duende.IdentityServer;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,6 +58,8 @@ namespace IdentityServer
                     options.SignInScheme = IdentityServerConstants.ExternalCookieAuthenticationScheme;
                     options.ClientId = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID");
                     options.ClientSecret = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_SECRET");
+                    // keep Google's email_verified flag so we only trust verified addresses
+                    options.ClaimActions.MapJsonKey("email_verified", "email_verified");
                 });
         }
 

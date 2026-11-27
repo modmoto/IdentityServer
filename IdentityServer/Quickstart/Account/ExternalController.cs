@@ -99,9 +99,10 @@ namespace IdentityServer.Quickstart.Account
                               throw new Exception("Unknown userid");
             var providerUserId = userIdClaim.Value;
 
-            var email = externalUser.FindFirst(JwtClaimTypes.Email)?.Value;
-            var emailVerified = externalUser.FindFirst(JwtClaimTypes.EmailVerified)?.Value == "true";
-            var name = externalUser.FindFirst(JwtClaimTypes.Name)?.Value ?? email;
+            // the Google handler maps email/name to the ClaimTypes URIs, not to the JWT short names
+            var email = (externalUser.FindFirst(ClaimTypes.Email) ?? externalUser.FindFirst(JwtClaimTypes.Email))?.Value;
+            var emailVerified = externalUser.FindFirst("email_verified")?.Value == "true";
+            var name = (externalUser.FindFirst(ClaimTypes.Name) ?? externalUser.FindFirst(JwtClaimTypes.Name))?.Value ?? email;
 
             if (string.IsNullOrEmpty(email) || !emailVerified)
             {
