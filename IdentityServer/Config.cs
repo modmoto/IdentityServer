@@ -35,6 +35,7 @@ namespace IdentityServer
                     AllowOfflineAccess = true,
                     RefreshTokenUsage = TokenUsage.ReUse,
                     RefreshTokenExpiration = TokenExpiration.Sliding,
+                    AbsoluteRefreshTokenLifetime = 315360000, // 10 years, so clients stay logged in like Google
                     
                     AllowedScopes = new List<string>
                     {

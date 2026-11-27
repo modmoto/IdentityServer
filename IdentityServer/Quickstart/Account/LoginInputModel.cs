@@ -10,5 +10,6 @@ namespace IdentityServer.Quickstart.Account
         [EmailAddress]
         public string Email { get; set; }
         public string ReturnUrl { get; set; }
+        public bool RememberLogin { get; set; }
     }
 }
