@@ -20,7 +20,7 @@ services:
       - identity-server-dataprotection:/app/dataprotection-keys
 
   mongo-db:
-    image: mongo:7
+    image: mongo:8
     container_name: mongo-db-identity-server-${CONTAINER_SUFFIX}
     restart: unless-stopped
     ports:
