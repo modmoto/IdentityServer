@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AspNetCore.Identity.Mongo.Model;
 using IdentityServer.Quickstart.Account;
+using MailKit;
 using MailKit.Net.Smtp;
 using Microsoft.Extensions.Logging;
 using MimeKit;
@@ -106,6 +107,9 @@ namespace IdentityServer.Quickstart.Mail
             bodyBuilder.HtmlBody = emailText;
             
             mailMessage.Body = bodyBuilder.ToMessageBody();
+            // MailKit 4.4+ sends REQUIRETLS (RFC 8689) by default. Strato accepts the mail,
+            // then silently drops it. Opting out with this header makes Strato deliver it.
+            mailMessage.Headers.Add("TLS-Required", "No");
 
             using var smtpClient = new SmtpClient();
             await smtpClient.ConnectAsync("smtp.strato.de", 465, true);

@@ -7,11 +7,14 @@ jobs:
     
     services:
       mongo:
-        image: mongo:7.0
+        image: mongo:8.0
         ports:
           - 27017:27017
         options: >-
-          --restart=always
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping: 1})'"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
     
     steps:
       - task: qetza.replacetokens.replacetokens-task.replacetokens@3
@@ -23,7 +26,7 @@ jobs:
       - task: UseDotNet@2
         inputs:
           packageType: 'sdk'
-          version: '8.0.x'
+          version: '11.0.x'
 
       - task: DotNetCoreCLI@2
         displayName: 'restore'
@@ -35,16 +38,6 @@ jobs:
         displayName: 'build'
         inputs:
           command: 'build'
-
-      - script: |
-          echo "Waiting for MongoDB on 127.0.0.1:27017 ..."
-          for i in {1..60}; do
-            (echo > /dev/tcp/127.0.0.1/27017) >/dev/null 2>&1 && { echo "MongoDB is up."; exit 0; }
-            sleep 1
-          done
-          echo "MongoDB did not become ready in time." >&2
-          exit 1
-        displayName: 'Wait for MongoDB'
 
       - task: DotNetCoreCLI@2
         displayName: 'unit tests'
@@ -70,6 +63,7 @@ jobs:
           contents: '**/*docker-compose.yml'
           targetFolder: $(Build.ArtifactStagingDirectory)
     
-      - task: PublishBuildArtifacts@1
+      - task: PublishPipelineArtifact@1
         inputs:
-          pathToPublish: $(Build.ArtifactStagingDirectory)
+          targetPath: $(Build.ArtifactStagingDirectory)
+          artifact: 'docker-compose'

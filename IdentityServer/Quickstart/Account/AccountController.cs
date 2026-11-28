@@ -11,7 +11,7 @@ using Duende.IdentityServer.Extensions;
 using Duende.IdentityServer.Models;
 using Duende.IdentityServer.Services;
 using Duende.IdentityServer.Stores;
-using IdentityModel;
+using Duende.IdentityModel;
 using IdentityServer.Quickstart.Mail;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -158,7 +158,7 @@ namespace IdentityServer.Quickstart.Account
         public async Task<IActionResult> ResetPassword(ResetPasswordInputModel model)
         {
             var returnUrl = Decode(model.ReturnUrl);
-            var context = await _interaction.GetAuthorizationContextAsync(returnUrl);
+            var context = await _interaction.GetAuthorizationContextAsync(returnUrl, HttpContext.RequestAborted);
 
             if (model.NewPassword != model.RepeatPassword)
             {
@@ -285,7 +285,7 @@ namespace IdentityServer.Quickstart.Account
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginInputModel model, string button)
         {
-            var context = await _interaction.GetAuthorizationContextAsync(model.ReturnUrl);
+            var context = await _interaction.GetAuthorizationContextAsync(model.ReturnUrl, HttpContext.RequestAborted);
 
             if (button == "register")
             {
@@ -339,7 +339,7 @@ namespace IdentityServer.Quickstart.Account
                     return View(unconfirmedVm);
                 }
 
-                await _events.RaiseAsync(new UserLoginFailureEvent(model.Email, "invalid credentials", clientId:context?.Client.ClientId));
+                await _events.RaiseAsync(new UserLoginFailureEvent(model.Email, "invalid credentials", clientId:context?.Client.ClientId), HttpContext.RequestAborted);
                 ModelState.AddModelError(string.Empty, AccountOptions.InvalidCredentialsErrorMessage);
                 ModelState.Remove("Email");
             }
@@ -372,7 +372,7 @@ namespace IdentityServer.Quickstart.Account
                 await HttpContext.SignOutAsync();
                 await HttpContext.SignOutAsync("Identity.Application");
 
-                await _events.RaiseAsync(new UserLogoutSuccessEvent(User.GetSubjectId(), User.GetDisplayName()));
+                await _events.RaiseAsync(new UserLogoutSuccessEvent(User.GetSubjectId(), User.GetDisplayName()), HttpContext.RequestAborted);
             }
 
             if (vm.TriggerExternalSignout)
@@ -393,7 +393,7 @@ namespace IdentityServer.Quickstart.Account
         
         private async Task<IActionResult> LoginUser(LoginInputModel model, MongoUser user, AuthorizationRequest context)
         {
-            await _events.RaiseAsync(new UserLoginSuccessEvent(user.UserName, user.Id.ToString(), user.UserName, clientId: context?.Client.ClientId));
+            await _events.RaiseAsync(new UserLoginSuccessEvent(user.UserName, user.Id.ToString(), user.UserName, clientId: context?.Client.ClientId), HttpContext.RequestAborted);
 
             var props = new AuthenticationProperties
             {
@@ -434,7 +434,7 @@ namespace IdentityServer.Quickstart.Account
 
         private async Task<LoginViewModel> BuildLoginViewModelAsync(string returnUrl, string email)
         {
-            var context = await _interaction.GetAuthorizationContextAsync(returnUrl);
+            var context = await _interaction.GetAuthorizationContextAsync(returnUrl, HttpContext.RequestAborted);
             if (context?.IdP != null && await _schemeProvider.GetSchemeAsync(context.IdP) != null)
             {
                 var local = context.IdP == IdentityServerConstants.LocalIdentityProvider;
@@ -464,7 +464,7 @@ namespace IdentityServer.Quickstart.Account
                     AuthenticationScheme = x.Name
                 }).ToList();
 
-            var dyanmicSchemes = (await _identityProviderStore.GetAllSchemeNamesAsync())
+            var dyanmicSchemes = (await _identityProviderStore.GetAllSchemeNamesAsync(HttpContext.RequestAborted))
                 .Where(x => x.Enabled)
                 .Select(x => new ExternalProvider
                 {
@@ -476,7 +476,7 @@ namespace IdentityServer.Quickstart.Account
             var allowLocal = true;
             if (context?.Client.ClientId != null)
             {
-                var client = await _clientStore.FindEnabledClientByIdAsync(context.Client.ClientId);
+                var client = await _clientStore.FindEnabledClientByIdAsync(context.Client.ClientId, HttpContext.RequestAborted);
                 if (client != null)
                 {
                     allowLocal = client.EnableLocalLogin;
@@ -515,7 +515,7 @@ namespace IdentityServer.Quickstart.Account
                 return vm;
             }
 
-            var context = await _interaction.GetLogoutContextAsync(logoutId);
+            var context = await _interaction.GetLogoutContextAsync(logoutId, HttpContext.RequestAborted);
             if (context?.ShowSignoutPrompt == false)
             {
                 vm.ShowLogoutPrompt = false;
@@ -527,7 +527,7 @@ namespace IdentityServer.Quickstart.Account
         
         private async Task<LoggedOutViewModel> BuildLoggedOutViewModelAsync(string logoutId)
         {
-            var logout = await _interaction.GetLogoutContextAsync(logoutId);
+            var logout = await _interaction.GetLogoutContextAsync(logoutId, HttpContext.RequestAborted);
 
             var vm = new LoggedOutViewModel
             {
@@ -550,7 +550,7 @@ namespace IdentityServer.Quickstart.Account
                     {
                         if (vm.LogoutId == null)
                         {
-                            vm.LogoutId = await _interaction.CreateLogoutContextAsync();
+                            vm.LogoutId = await _interaction.CreateLogoutContextAsync(HttpContext.RequestAborted);
                         }
 
                         vm.ExternalAuthenticationScheme = idp;
