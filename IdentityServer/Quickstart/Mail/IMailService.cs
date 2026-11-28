@@ -23,6 +23,10 @@ namespace IdentityServer.Quickstart.Mail
         private readonly IMailRenderer _emailEngine;
         private readonly ILogger _logger;
         private readonly IMongoCollection<MongoUser> _userStore;
+        // account mails carry the modmoto identity logo, the season mail keeps the Fading Flame logo
+        private const string ModmotoLogo = "modmoto-identity.png";
+        private const string FadingFlameLogo = "logo_ligismall.jpg";
+
         private readonly bool _isTestMode = string.Equals(Environment.GetEnvironmentVariable("IS_TEST_MODE"), "true", StringComparison.OrdinalIgnoreCase);
 
         public MailService(IMailRenderer emailEngine, ILogger<IMailService> logger, IMongoCollection<MongoUser> userStore)
@@ -36,7 +40,7 @@ namespace IdentityServer.Quickstart.Mail
         {
             try
             {
-                return await SendMailForReal(email, mailBody.Name, mailBody.Subject, true, "/Views/Emails/NewAccountMail.cshtml", mailBody);
+                return await SendMailForReal(email, mailBody.Name, mailBody.Subject, true, "/Views/Emails/NewAccountMail.cshtml", mailBody, ModmotoLogo);
             }
             catch (Exception e)
             {
@@ -49,7 +53,7 @@ namespace IdentityServer.Quickstart.Mail
         {
             try
             {
-                return await SendMailForReal(email, email, mailBody.Subject, false, "/Views/Emails/ResetPasswordAccountMail.cshtml", mailBody);
+                return await SendMailForReal(email, email, mailBody.Subject, false, "/Views/Emails/ResetPasswordAccountMail.cshtml", mailBody, ModmotoLogo);
             }
             catch (Exception e)
             {
@@ -68,7 +72,7 @@ namespace IdentityServer.Quickstart.Mail
                 var newSeasonModel = new NewSeasonModel(listDeadline, seasonStart, userName);
                 try
                 {
-                    await SendMailForReal(user.Email, userName, newSeasonModel.Subject, true, "/Views/Emails/NewSeasonMail.cshtml", newSeasonModel);
+                    await SendMailForReal(user.Email, userName, newSeasonModel.Subject, true, "/Views/Emails/NewSeasonMail.cshtml", newSeasonModel, FadingFlameLogo);
                     _logger.LogInformation($"Mail {index + 1}/{allUsers.Count} sent to: {user.Email}");
                 }
                 catch (Exception e)
@@ -79,12 +83,12 @@ namespace IdentityServer.Quickstart.Mail
         }
 
         private async Task<MailState> SendMailForReal<T>(string email, string name, string subject, bool sendBccCopy,
-            string emailPath, T mailBody) where T : MailModelBase
+            string emailPath, T mailBody, string logoFile) where T : MailModelBase
         {
             var mailMessage = new MimeMessage();
             var bodyBuilder = new BodyBuilder();
             
-            var pathImage = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Views/Emails/logo_ligismall.jpg");
+            var pathImage = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Views/Emails", logoFile);
             var image = await bodyBuilder.LinkedResources.AddAsync(pathImage);
             image.ContentId = "vertical_logo";
             

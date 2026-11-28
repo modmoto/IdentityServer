@@ -1,23 +1,24 @@
 @model IdentityServer.Quickstart.Account.LoggedOutViewModel
 
-@{ 
+@{
     // set this so the layout rendering sees an anonymous user
     ViewData["signed-out"] = true;
 }
 
-<div class="logged-out-page">
-    <h1>
-        Logout
-        <small>You are now logged out</small>
-    </h1>
+<div class="login-container container logged-out-page">
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <h1 class="h5 mb-1">Signed out</h1>
+            <p class="text-muted small mb-0">You are now signed out.</p>
 
-    @if (Model.PostLogoutRedirectUri != null)
-    {
-        <div>
-            Click <a class="PostLogoutRedirectUri" href="@Model.PostLogoutRedirectUri">here</a> to return to the
-            <span>@Model.ClientName</span> application.
+            @if (Model.PostLogoutRedirectUri != null)
+            {
+                <a class="PostLogoutRedirectUri btn btn-primary btn-block mt-4" href="@Model.PostLogoutRedirectUri">
+                    Back to @Model.ClientName
+                </a>
+            }
         </div>
-    }
+    </div>
 
     @if (Model.SignOutIframeUrl != null)
     {

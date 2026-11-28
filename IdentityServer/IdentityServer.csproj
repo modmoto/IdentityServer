@@ -22,6 +22,10 @@
     <Content Include="Views\Emails\logo_ligismall.jpg">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
+    <None Remove="Views\Emails\modmoto-identity.png" />
+    <Content Include="Views\Emails\modmoto-identity.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
   
   <ItemGroup>

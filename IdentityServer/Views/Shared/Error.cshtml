@@ -6,34 +6,26 @@
     var request_id = Model?.Error?.RequestId;
 }
 
-<div class="error-page">
-    <div class="lead">
-        <h1>Error</h1>
-    </div>
+<div class="login-container container error-page">
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <h1 class="h5 mb-1">Something went wrong</h1>
+            <p class="text-muted small mb-0">Sorry, we could not complete your request.</p>
 
-    <div class="row">
-        <div class="col-sm-6">
-            <div class="alert alert-danger">
-                Sorry, there was an error
-
-                @if (error != null)
-                {
-                    <strong>
-                        <em>
-                            : @error
-                        </em>
-                    </strong>
-
-                    if (errorDescription != null)
+            @if (error != null)
+            {
+                <div class="alert alert-danger small mt-4 mb-0">
+                    <strong>@error</strong>
+                    @if (errorDescription != null)
                     {
                         <div>@errorDescription</div>
                     }
-                }
-            </div>
+                </div>
+            }
 
             @if (request_id != null)
             {
-                <div class="request-id">Request Id: @request_id</div>
+                <p class="request-id text-muted small mt-3 mb-0">Request Id: @request_id</p>
             }
         </div>
     </div>

@@ -1,25 +1,48 @@
-﻿<!DOCTYPE html>
-<html>
+@{
+  const string font = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+}
+<!DOCTYPE html>
+<html lang="en">
 <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+  <title>modmoto identity</title>
 </head>
-<body style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; padding-left: 10rem; padding-right: 10rem;">
-<div style="width: 34rem; margin: 0 auto">
-  <img style="width: 100%; height: auto; border-radius: 0.80rem; display:block" title="Logo" alt="Logo" src="cid:vertical_logo">
-  <br>
-  <br>
-  <br>
-  <div style="padding-left: 1rem; padding-right: 1rem;">
-    @RenderBody()
-    <br>
-    <hr>
-    <footer style="margin-bottom: 1rem; font-size: .875em; color: #6c757d;">
-      <br>
-      Website: <a style="cursor: pointer; -webkit-user-select: none; -moz-user-select: none; color: #6c757d;" href="https://fading-flame.com">https://fading-flame.com</a><br>
-      Discord: <a style="cursor: pointer; -webkit-user-select: none; -moz-user-select: none; color: #6c757d;" href="https://discord.gg/SCBEyXuWeP">Join us!</a>
-      <br>
-      E-Mail: <a style="cursor: pointer; -webkit-user-select: none; -moz-user-select: none; color: #6c757d;" href="mailto:simonheiss87@gmail.com">mailto</a>
-    </footer>
-  </div>
-</div>
+<body style="margin: 0; padding: 0; background-color: #f8f9fa;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f8f9fa;">
+  <tr>
+    <td align="center" style="padding: 32px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 560px;">
+        <tr>
+          <td align="center" style="padding-bottom: 24px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="padding-right: 10px; vertical-align: middle;">
+                  <img src="cid:vertical_logo" width="36" height="36" alt="" style="display: block; border: 0;">
+                </td>
+                <td style="vertical-align: middle; font-family: @font; font-size: 20px; line-height: 24px; color: #212529;">
+                  <strong>modmoto</strong><span style="color: #6c757d;"> identity</span>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="background-color: #ffffff; border: 1px solid #e9ecef; border-radius: 8px; padding: 32px; font-family: @font; font-size: 15px; line-height: 24px; color: #212529;">
+            @RenderBody()
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding: 24px 16px 0; font-family: @font; font-size: 12px; line-height: 18px; color: #6c757d;">
+            If you did not request this email, you can safely ignore it.<br>
+            Questions? <a href="mailto:simonheiss87@gmail.com" style="color: #6c757d;">Contact us</a> &middot; &copy; modmoto.dev
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
 </body>
 </html>

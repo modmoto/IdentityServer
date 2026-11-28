@@ -5,15 +5,25 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no" />
 
-    <title>IdentityServer</title>
-    
+    <title>modmoto identity</title>
+
+    <link rel="icon" type="image/svg+xml" href="~/img/modmoto-identity.svg" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap4-glyphicons/css/bootstrap-glyphicons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body>
+<body class="bg-light">
     <div class="container body-container">
+        <a href="~/" class="d-flex align-items-center justify-content-center mb-4 text-dark text-decoration-none">
+            <img src="~/img/modmoto-identity.svg" width="36" height="36" alt="" class="mr-2" />
+            <span class="h5 mb-0">
+                <span class="font-weight-bold">modmoto</span><span class="text-muted font-weight-normal"> identity</span>
+            </span>
+        </a>
+
         @RenderBody()
+
+        <p class="text-center text-muted small mt-4 mb-0">&copy; modmoto.dev</p>
     </div>
 
     <script src="~/lib/jquery/dist/jquery.slim.min.js"></script>

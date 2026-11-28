@@ -7,7 +7,7 @@ namespace IdentityServer.Quickstart.Mail
         public string Name { get; }
         public string VerifyLink { get; }
 
-        public NewAccountMail(string name, string newAccountToken, string returnUrl, string email) : base("Confirm registration on fading-flame.com")
+        public NewAccountMail(string name, string newAccountToken, string returnUrl, string email) : base("Confirm registration")
         {
             Name = name;
             var codeEncoded = Encode(newAccountToken);
