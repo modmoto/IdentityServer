@@ -397,9 +397,9 @@ namespace IdentityServer.Quickstart.Account
 
             var props = new AuthenticationProperties
             {
-                IsPersistent = model.RememberLogin,
+                IsPersistent = true,
                 AllowRefresh = true,
-                ExpiresUtc = model.RememberLogin ? DateTimeOffset.UtcNow.AddYears(10) : null
+                ExpiresUtc = DateTimeOffset.UtcNow.AddYears(10)
             };
 
             var isuser = new IdentityServerUser(user.Id.ToString())
