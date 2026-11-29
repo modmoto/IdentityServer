@@ -12,7 +12,9 @@ namespace IdentityServer
             { 
                 new IdentityResources.OpenId(),
                 new IdentityResources.Profile(),
-                new IdentityResources.Email()
+                new IdentityResources.Email(),
+                // Discord id and unique username, stored when the user signs in with Discord once
+                new IdentityResource("discord", "Discord account", new[] { "discord_id", "discord_username" })
             };
 
         public static IEnumerable<ApiScope> ApiScopes =>
@@ -42,7 +44,8 @@ namespace IdentityServer
                         IdentityServerConstants.StandardScopes.OpenId,
                         IdentityServerConstants.StandardScopes.Profile,
                         IdentityServerConstants.StandardScopes.Email,
-                        IdentityServerConstants.StandardScopes.OfflineAccess
+                        IdentityServerConstants.StandardScopes.OfflineAccess,
+                        "discord"
                     }
                 }
                 

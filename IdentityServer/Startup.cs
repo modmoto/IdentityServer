@@ -60,6 +60,17 @@ namespace IdentityServer
                     options.ClientSecret = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_SECRET");
                     // keep Google's email_verified flag so we only trust verified addresses
                     options.ClaimActions.MapJsonKey("email_verified", "email_verified");
+                })
+                .AddDiscord("Discord", "Discord", options =>
+                {
+                    options.SignInScheme = IdentityServerConstants.ExternalCookieAuthenticationScheme;
+                    options.ClientId = Environment.GetEnvironmentVariable("DISCORD_CLIENT_ID");
+                    options.ClientSecret = Environment.GetEnvironmentVariable("DISCORD_CLIENT_SECRET");
+                    // the email scope is needed to get the address and Discord's "verified" flag
+                    options.Scope.Add("email");
+                    options.ClaimActions.MapJsonKey("email_verified", "verified");
+                    // display name; the handler only maps the unique username
+                    options.ClaimActions.MapJsonKey("name", "global_name");
                 });
         }
 

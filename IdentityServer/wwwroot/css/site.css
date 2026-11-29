@@ -68,6 +68,20 @@
   margin-right: 10px;
 }
 
+/* "Sign in with Discord" button in Discord's brand color, same size as the Google button */
+.btn-google.btn-discord {
+  color: #fff;
+  background-color: #5865f2;
+  border-color: #5865f2;
+}
+
+.btn-google.btn-discord:hover,
+.btn-google.btn-discord:focus {
+  color: #fff;
+  background-color: #4752c4;
+  border-color: #4752c4;
+}
+
 .grants-page .card {
   margin-top: 20px;
   border-bottom: 1px solid lightgray;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using AspNet.Security.OAuth.Discord;
 using AspNetCore.Identity.Mongo.Model;
 using Duende.IdentityServer;
 using Duende.IdentityServer.Events;
@@ -104,7 +105,8 @@ namespace IdentityServer.Quickstart.Account
             // applies to every provider: it has to deliver an "email_verified" claim (OIDC providers send it in the
             // id token, OAuth handlers need a ClaimActions mapping). A JSON boolean arrives as "True", so parse it.
             var emailVerified = bool.TryParse(externalUser.FindFirst(JwtClaimTypes.EmailVerified)?.Value, out var verified) && verified;
-            var name = (externalUser.FindFirst(ClaimTypes.Name) ?? externalUser.FindFirst(JwtClaimTypes.Name))?.Value ?? email;
+            // prefer the display name ("name"), Discord puts its unique username into ClaimTypes.Name
+            var name = (externalUser.FindFirst(JwtClaimTypes.Name) ?? externalUser.FindFirst(ClaimTypes.Name))?.Value ?? email;
 
             if (string.IsNullOrEmpty(email) || !emailVerified)
             {
@@ -115,6 +117,21 @@ namespace IdentityServer.Quickstart.Account
             }
 
             var user = await FindOrCreateUser(provider, providerUserId, email, name);
+
+            if (provider == "Discord")
+            {
+                // apps like Fading Flame need to find people on Discord, so keep id and name on the user
+                // (refreshed on every Discord login, the name can change)
+                var username = externalUser.FindFirst(ClaimTypes.Name)?.Value;
+                var discriminator = externalUser.FindFirst(DiscordAuthenticationConstants.Claims.Discriminator)?.Value;
+                var tag = string.IsNullOrEmpty(discriminator) || discriminator == "0" ? username : $"{username}#{discriminator}";
+
+                await SetUserClaim(user, "discord_id", providerUserId);
+                if (!string.IsNullOrEmpty(tag))
+                {
+                    await SetUserClaim(user, "discord_username", tag);
+                }
+            }
 
             // issue authentication cookie for user, same lifetime as local logins
             var isuser = new IdentityServerUser(user.Id.ToString())
@@ -157,6 +174,23 @@ namespace IdentityServer.Quickstart.Account
         /// Finds the local user linked to this external login. If none exists, links an existing
         /// account with the same (verified) email or creates a new one.
         /// </summary>
+        private async Task SetUserClaim(MongoUser user, string type, string value)
+        {
+            var existing = (await _userManager.GetClaimsAsync(user)).FirstOrDefault(c => c.Type == type);
+            if (existing?.Value == value)
+            {
+                return;
+            }
+
+            var result = existing == null
+                ? await _userManager.AddClaimAsync(user, new Claim(type, value))
+                : await _userManager.ReplaceClaimAsync(user, existing, new Claim(type, value));
+            if (!result.Succeeded)
+            {
+                throw new Exception($"Could not store claim {type}: " + string.Join(", ", result.Errors.Select(e => e.Description)));
+            }
+        }
+
         private async Task<MongoUser> FindOrCreateUser(string provider, string providerUserId, string email, string name)
         {
             var user = await _userManager.FindByLoginAsync(provider, providerUserId);
