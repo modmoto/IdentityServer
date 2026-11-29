@@ -14,12 +14,27 @@ namespace IdentityServer
                 new IdentityResources.Profile(),
                 new IdentityResources.Email(),
                 // Discord id and unique username, stored when the user signs in with Discord once
-                new IdentityResource("discord", "Discord account", new[] { "discord_id", "discord_username" })
+                new IdentityResource("discord", "Discord account", new[] { "discord_id", "discord_username" }),
+                // roles of the user, e.g. "admin" (stored as user claim "role")
+                new IdentityResource("roles", "Roles", new[] { "role" })
             };
 
         public static IEnumerable<ApiScope> ApiScopes =>
             new ApiScope[]
-            { };
+            {
+                new ApiScope("pro-pair-api", "ProPair API")
+            };
+
+        // access tokens for the ProPair API get the audience "pro-pair-api" and these user claims
+        public static IEnumerable<ApiResource> ApiResources =>
+            new ApiResource[]
+            {
+                new ApiResource("pro-pair-api", "ProPair API")
+                {
+                    Scopes = { "pro-pair-api" },
+                    UserClaims = { "role", "given_name", "email" }
+                }
+            };
 
         public static IEnumerable<Client> Clients =>
             new Client[]
@@ -47,8 +62,44 @@ namespace IdentityServer
                         IdentityServerConstants.StandardScopes.OfflineAccess,
                         "discord"
                     }
+                },
+
+                // ProPair: Blazor WebAssembly logs in itself in the browser (public client, PKCE, no secret)
+                // and calls its API with a JWT access token for "pro-pair-api".
+                new Client
+                {
+                    ClientId = "pro-pair",
+                    ClientName = "ProPair",
+                    RequireClientSecret = false,
+                    RequirePkce = true,
+
+                    AllowedGrantTypes = GrantTypes.Code,
+
+                    RedirectUris =
+                    {
+                        "http://localhost:5054/authentication/login-callback",
+                        "https://propair.modmoto.dev/authentication/login-callback",
+                        "https://test.propair.modmoto.dev/authentication/login-callback"
+                    },
+                    PostLogoutRedirectUris =
+                    {
+                        "http://localhost:5054/authentication/logout-callback",
+                        "https://propair.modmoto.dev/authentication/logout-callback",
+                        "https://test.propair.modmoto.dev/authentication/logout-callback"
+                    },
+                    // the browser calls the token endpoint directly
+                    AllowedCorsOrigins = { "http://localhost:5054", "https://propair.modmoto.dev", "https://test.propair.modmoto.dev" },
+
+                    AllowedScopes = new List<string>
+                    {
+                        IdentityServerConstants.StandardScopes.OpenId,
+                        IdentityServerConstants.StandardScopes.Profile,
+                        IdentityServerConstants.StandardScopes.Email,
+                        "discord",
+                        "roles",
+                        "pro-pair-api"
+                    }
                 }
-                
             };
     }
 }
