@@ -134,10 +134,13 @@ namespace IdentityServer.Quickstart.Account
             }
 
             // issue authentication cookie for user, same lifetime as local logins
+            // without the security stamp ASP.NET Identity rejects the cookie when it revalidates it (every 30 minutes)
+            var securityStamp = await _userManager.GetSecurityStampAsync(user);
             var isuser = new IdentityServerUser(user.Id.ToString())
             {
                 DisplayName = user.UserName,
                 IdentityProvider = provider,
+                AdditionalClaims = { new Claim(_userManager.Options.ClaimsIdentity.SecurityStampClaimType, securityStamp) },
             };
 
             var localSignInProps = new AuthenticationProperties

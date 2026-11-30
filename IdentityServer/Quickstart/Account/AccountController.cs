@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -416,9 +417,12 @@ namespace IdentityServer.Quickstart.Account
                 ExpiresUtc = DateTimeOffset.UtcNow.AddYears(10)
             };
 
+            // without the security stamp ASP.NET Identity rejects the cookie when it revalidates it (every 30 minutes)
+            var securityStamp = await _userManager.GetSecurityStampAsync(user);
             var isuser = new IdentityServerUser(user.Id.ToString())
             {
                 DisplayName = user.UserName,
+                AdditionalClaims = { new Claim(_userManager.Options.ClaimsIdentity.SecurityStampClaimType, securityStamp) },
             };
 
             await HttpContext.SignInAsync(isuser, props);
