@@ -13,6 +13,7 @@ using Duende.IdentityServer.Models;
 using Duende.IdentityServer.Services;
 using Duende.IdentityServer.Stores;
 using Duende.IdentityModel;
+using IdentityServer.Quickstart.Captcha;
 using IdentityServer.Quickstart.Mail;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -37,6 +38,9 @@ namespace IdentityServer.Quickstart.Account
         private readonly IAuthenticationSchemeProvider _schemeProvider;
         private readonly IIdentityProviderStore _identityProviderStore;
         private readonly IEventService _events;
+        private readonly TurnstileVerifier _turnstile;
+
+        private const string CaptchaErrorMessage = "Please complete the captcha and try again.";
 
         public AccountController(
             IIdentityServerInteractionService interaction,
@@ -47,8 +51,10 @@ namespace IdentityServer.Quickstart.Account
             IUserStore<MongoUser> userStore, 
             UserManager<MongoUser> userManager,
             ILookupNormalizer lookupNormalizer,
-            IMailService mailService)
+            IMailService mailService,
+            TurnstileVerifier turnstile)
         {
+            _turnstile = turnstile;
             _interaction = interaction;
             _clientStore = clientStore;
             _schemeProvider = schemeProvider;
@@ -74,6 +80,7 @@ namespace IdentityServer.Quickstart.Account
         }
         
         [HttpGet]
+        [AllowTurnstile]
         public IActionResult Register(string returnUrl, MailState mailSent)
         {
             var registerInputModel = new RegisterInputModel
@@ -128,6 +135,7 @@ namespace IdentityServer.Quickstart.Account
         }
         
         [HttpGet]
+        [AllowTurnstile]
         public IActionResult ForgotPassword(string returnUrl, string email)
         {
             var model = new MailInputModel
@@ -194,6 +202,7 @@ namespace IdentityServer.Quickstart.Account
         
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AllowTurnstile]
         public async Task<IActionResult> ForgotPassword(MailInputModel model, string button)
         {
             if (button == "cancel")
@@ -203,6 +212,12 @@ namespace IdentityServer.Quickstart.Account
                     ReturnUrl = model.ReturnUrl
                 };
                 return RedirectToAction("Login", login);
+            }
+
+            if (!await PassesCaptcha())
+            {
+                ModelState.AddModelError("Captcha", CaptchaErrorMessage);
+                return View(model);
             }
 
             var user = await _userManager.FindByEmailAsync(model.Email);
@@ -225,6 +240,7 @@ namespace IdentityServer.Quickstart.Account
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AllowTurnstile]
         public async Task<IActionResult> Register(RegisterInputModel model, string button)
         {
             if (button == "cancel")
@@ -240,7 +256,12 @@ namespace IdentityServer.Quickstart.Account
             {
                 ModelState.AddModelError("PasswordsNotEqual", "Passwords are not equal");
             }
-            
+
+            if (!await PassesCaptcha())
+            {
+                ModelState.AddModelError("Captcha", CaptchaErrorMessage);
+            }
+
             if (ModelState.IsValid)
             {
                 var claimsToAdd = new List<IdentityUserClaim<string>> {
@@ -334,22 +355,9 @@ namespace IdentityServer.Quickstart.Account
 
                 if (identityResult)
                 {
-                    // correct password, but the email was never confirmed: send the confirmation link again
-                    var confirmToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-                    var name = user.Claims?.FirstOrDefault(c => c.ClaimType == JwtClaimTypes.GivenName)?.ClaimValue ?? user.UserName;
-                    var mailState = await _mailService.SendMail(user.Email, new NewAccountMail(name, confirmToken, model.ReturnUrl, user.Email));
-
-                    if (mailState == MailState.Sent)
-                    {
-                        return RedirectToAction("ConfirmMail", new ConfirmViewModel
-                        {
-                            Email = user.Email,
-                            ReturnUrl = model.ReturnUrl,
-                            MailSent = mailState
-                        });
-                    }
-
-                    ModelState.AddModelError(string.Empty, "Your email is not confirmed yet and we could not send a confirmation mail. Please try again later or contact support.");
+                    // correct password, but the email was never confirmed. No mail from here: bots know the password
+                    // of their accounts, so only the register page (with its captcha) sends the link again.
+                    ModelState.AddModelError(string.Empty, "Your email is not confirmed yet. Register again with this email to get a new confirmation link.");
                     var unconfirmedVm = await BuildLoginViewModelAsync(model.ReturnUrl, model.Email);
                     return View(unconfirmedVm);
                 }
@@ -515,6 +523,9 @@ namespace IdentityServer.Quickstart.Account
             };
         }
         
+        private Task<bool> PassesCaptcha() =>
+            _turnstile.IsHuman(Request.Form[TurnstileVerifier.FormField], HttpContext.RequestAborted);
+
         private void AddErrorsToModelState(IdentityResult result)
         {
             foreach (var identityError in result.Errors)
@@ -588,7 +599,8 @@ namespace IdentityServer.Quickstart.Account
         
         private static string Decode(string resetToken)
         {
-            var codeDecodedBytes = WebEncoders.Base64UrlDecode(resetToken);
+            // empty query and form values arrive as null, e.g. a mail link without a return URL
+            var codeDecodedBytes = WebEncoders.Base64UrlDecode(resetToken ?? string.Empty);
             var codeDecoded = Encoding.UTF8.GetString(codeDecodedBytes);
             return codeDecoded;
         }

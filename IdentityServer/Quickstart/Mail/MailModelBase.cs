@@ -12,7 +12,8 @@ namespace IdentityServer.Quickstart.Mail
 
         protected static string Encode(string resetToken)
         {
-            var tokenGeneratedBytes = Encoding.UTF8.GetBytes(resetToken);
+            // there is no return URL if somebody opened the page directly, not coming from an app
+            var tokenGeneratedBytes = Encoding.UTF8.GetBytes(resetToken ?? string.Empty);
             var codeEncoded = WebEncoders.Base64UrlEncode(tokenGeneratedBytes);
             return codeEncoded;
         }

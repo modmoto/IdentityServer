@@ -1,0 +1,40 @@
+@using IdentityServer.Quickstart.Admin
+@model IReadOnlyList<SuggestionItem>
+@{
+    var preselected = true.Equals(ViewData["preselected"]);
+    var group = (string)ViewData["group"];
+}
+
+<div class="table-responsive">
+    <table class="table table-hover table-sm selectable">
+        <thead>
+            <tr>
+                <th><input type="checkbox" data-select-all="@group" aria-label="Select all in this list" /></th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Created</th>
+                <th>Why</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Model)
+            {
+                <tr>
+                    <td class="align-middle">
+                        <input type="checkbox" name="ids" value="@user.Id" data-group="@group" checked="@preselected"
+                               aria-label="Delete @user.Email" />
+                    </td>
+                    <td class="align-middle text-break">@user.Name</td>
+                    <td class="align-middle text-break">@user.Email</td>
+                    <td class="align-middle text-nowrap">@user.Created.ToString("yyyy-MM-dd")</td>
+                    <td class="align-middle">
+                        @foreach (var reason in user.Reasons)
+                        {
+                            <span class="badge badge-secondary mr-1">@reason</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

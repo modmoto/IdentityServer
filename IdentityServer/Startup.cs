@@ -1,7 +1,10 @@
 ﻿using System;
 using Duende.IdentityServer;
 using IdentityServer.Grants;
+using IdentityServer.Quickstart.Account;
 using IdentityServer.Quickstart.Admin;
+using IdentityServer.Quickstart.Captcha;
+using Microsoft.Extensions.Logging;
 using MongoDB.Driver;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Authentication;
@@ -35,6 +38,15 @@ namespace IdentityServer
             services.AddTransient<IMailService, MailService>();
             services.AddTransient<IMailRenderer, MailRenderer>();
             services.AddControllersWithViews();
+
+            // captcha on the forms that send mails, so bots can't make us mail strangers
+            services.AddSingleton(new TurnstileOptions
+            {
+                SiteKey = Environment.GetEnvironmentVariable("TURNSTILE_SITE_KEY"),
+                SecretKey = Environment.GetEnvironmentVariable("TURNSTILE_SECRET_KEY")
+            });
+            services.AddHttpClient<TurnstileVerifier>(client => client.Timeout = TimeSpan.FromSeconds(10));
+            services.AddHostedService<UnconfirmedAccountCleanup>();
 
             services.AddIdentityMongoDbProvider<MongoUser, MongoRole>(identityOptions =>
             {
@@ -130,6 +142,12 @@ namespace IdentityServer
             if (WebEnvironment.IsDevelopment())
             {
                 app.UseDeveloperExceptionPage();
+            }
+
+            if (!app.ApplicationServices.GetRequiredService<TurnstileOptions>().Enabled)
+            {
+                app.ApplicationServices.GetRequiredService<ILogger<Startup>>().LogWarning(
+                    "TURNSTILE_SITE_KEY or TURNSTILE_SECRET_KEY is missing, registration and password reset have no captcha");
             }
 
             app.UseStaticFiles();

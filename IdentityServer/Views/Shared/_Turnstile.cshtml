@@ -1,0 +1,8 @@
+@using IdentityServer.Quickstart.Captcha
+@inject TurnstileOptions Turnstile
+
+@if (Turnstile.Enabled)
+{
+    <div class="cf-turnstile mb-3" data-sitekey="@Turnstile.SiteKey" data-size="flexible" data-theme="light"></div>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+}

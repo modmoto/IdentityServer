@@ -43,6 +43,8 @@
                     <input type="password" class="form-control" placeholder="Repeat password" asp-for="RepeatPassword" autocomplete="new-password">
                 </div>
 
+                <partial name="_Turnstile" />
+
                 <button class="btn btn-primary btn-block" name="button" value="register">Create account</button>
                 <div class="text-center mt-3">
                     <span class="text-muted small">Already have an account?</span>

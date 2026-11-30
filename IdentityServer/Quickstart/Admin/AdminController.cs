@@ -2,11 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using AspNetCore.Identity.Mongo.Model;
 using Duende.IdentityModel;
 using Duende.IdentityServer.Stores;
+using IdentityServer.Quickstart.Account;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -189,6 +192,83 @@ namespace IdentityServer.Quickstart.Admin
             _logger.LogInformation("Admin {Admin} deleted user {User}", User.FindFirst(JwtClaimTypes.Subject)?.Value, id);
             TempData["Success"] = $"Deleted {user.Email}.";
             return BackToList(returnUrl);
+        }
+
+        [HttpPost("delete-selected")]
+        // room for far more checkboxes than the default of 1024 form values
+        [RequestFormLimits(ValueCountLimit = 100_000)]
+        public async Task<IActionResult> DeleteSelected(IFormCollection form, string returnUrl)
+        {
+            await DeleteUsers(form["ids"], Builders<MongoUser>.Filter.Empty);
+            return BackToList(returnUrl);
+        }
+
+        [HttpGet("suggestions")]
+        public async Task<IActionResult> Suggestions()
+        {
+            var users = await _users.Find(UnconfirmedAccounts.NeverUsed())
+                .Sort(Builders<MongoUser>.Sort.Ascending(u => u.NormalizedEmail).Ascending(u => u.Id))
+                .ToListAsync(HttpContext.RequestAborted);
+
+            var items = users.Select(user => new SuggestionItem
+            {
+                Id = user.Id.ToString(),
+                Name = ClaimOf(user, JwtClaimTypes.GivenName),
+                Email = user.Email,
+                Created = user.Id.CreationTime,
+                Reasons = BotDetector.Reasons(ClaimOf(user, JwtClaimTypes.GivenName), user.Email)
+            }).ToList();
+
+            return View(new SuggestionsViewModel
+            {
+                Suspicious = items.Where(i => i.Reasons.Count > 0).ToList(),
+                Others = items.Where(i => i.Reasons.Count == 0).ToList()
+            });
+        }
+
+        [HttpPost("suggestions/delete")]
+        [RequestFormLimits(ValueCountLimit = 100_000)]
+        public async Task<IActionResult> DeleteSuggestions(IFormCollection form)
+        {
+            // checked again: somebody may have confirmed their email since the page was loaded
+            await DeleteUsers(form["ids"], UnconfirmedAccounts.NeverUsed());
+            return RedirectToAction(nameof(Suggestions));
+        }
+
+        /// <summary>Deletes the users with these ids that also match the condition, but never yourself.</summary>
+        private async Task DeleteUsers(IEnumerable<string> ids, FilterDefinition<MongoUser> condition)
+        {
+            var by = Builders<MongoUser>.Filter;
+            var admin = User.FindFirst(JwtClaimTypes.Subject)?.Value;
+            var selected = ids.Distinct().ToList();
+            var deleted = 0;
+
+            // not cancelled with the request: closing the tab must not leave grants of deleted users behind
+            foreach (var id in selected)
+            {
+                if (id == admin || !ObjectId.TryParse(id, out var userId))
+                {
+                    continue;
+                }
+
+                var result = await _users.DeleteOneAsync(by.And(by.Eq(u => u.Id, userId), condition));
+                if (result.DeletedCount == 0)
+                {
+                    continue;
+                }
+
+                // refresh tokens etc. of the user
+                await _grants.RemoveAllAsync(new PersistedGrantFilter { SubjectId = id }, CancellationToken.None);
+                _logger.LogInformation("Admin {Admin} deleted user {User}", admin, id);
+                deleted++;
+            }
+
+            TempData["Success"] = $"Deleted {deleted} user(s).";
+            if (deleted < selected.Count)
+            {
+                TempData["Error"] = $"{selected.Count - deleted} selected user(s) were not deleted: they are gone already, " +
+                                    "have changed in the meantime, or it is your own account.";
+            }
         }
 
         /// <summary>Case insensitive "contains" on email, user name, name and Discord name, or the exact id.</summary>

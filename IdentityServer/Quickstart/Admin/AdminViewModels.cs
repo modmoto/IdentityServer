@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
@@ -5,7 +6,7 @@ namespace IdentityServer.Quickstart.Admin
 {
     public class UserListViewModel
     {
-        public static readonly int[] PageSizes = { 10, 20, 50, 100 };
+        public static readonly int[] PageSizes = { 10, 20, 50, 100, 500 };
         public const int DefaultPageSize = 20;
 
         public string Search { get; set; }
@@ -25,6 +26,24 @@ namespace IdentityServer.Quickstart.Admin
         public string DiscordUsername { get; set; }
         public IReadOnlyList<string> Roles { get; set; }
         public bool IsSelf { get; set; }
+    }
+
+    public class SuggestionsViewModel
+    {
+        /// <summary>Accounts that look like bots, selected for deletion.</summary>
+        public IReadOnlyList<SuggestionItem> Suspicious { get; set; }
+
+        /// <summary>The other never used accounts, only deleted if the admin selects them.</summary>
+        public IReadOnlyList<SuggestionItem> Others { get; set; }
+    }
+
+    public class SuggestionItem
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Email { get; set; }
+        public DateTime Created { get; set; }
+        public IReadOnlyList<string> Reasons { get; set; }
     }
 
     public class UserInputModel

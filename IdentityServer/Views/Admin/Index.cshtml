@@ -11,6 +11,7 @@
     <a class="btn btn-outline-secondary btn-sm" asp-controller="Account" asp-action="Logout">Sign out</a>
 </div>
 
+<partial name="_Tabs" />
 <partial name="_Messages" />
 
 <div class="card border-0 shadow-sm">
@@ -36,10 +37,13 @@
         }
         else
         {
+            <form method="post" asp-action="DeleteSelected" id="selection">
+            <input type="hidden" name="returnUrl" value="@listUrl" />
             <div class="table-responsive">
-                <table class="table table-hover table-sm">
+                <table class="table table-hover table-sm selectable">
                     <thead>
                         <tr>
+                            <th><input type="checkbox" data-select-all="users" aria-label="Select all on this page" /></th>
                             <th>Name</th>
                             <th>Email</th>
                             <th>Discord</th>
@@ -51,6 +55,10 @@
                         @foreach (var user in Model.Users)
                         {
                             <tr>
+                                <td class="align-middle">
+                                    <input type="checkbox" name="ids" value="@user.Id" data-group="users"
+                                           disabled="@user.IsSelf" aria-label="Select @user.Email" />
+                                </td>
                                 <td class="align-middle">
                                     @user.Name
                                     @if (user.IsSelf)
@@ -89,6 +97,9 @@
                     </tbody>
                 </table>
             </div>
+            </form>
+
+            <partial name="_DeleteSelected" model='"selection"' />
         }
 
         <div class="d-flex flex-wrap justify-content-between align-items-center">
@@ -139,4 +150,8 @@
 @foreach (var user in Model.Users.Where(u => !u.IsSelf))
 {
     <partial name="_DeleteUserModal" model="@(new DeleteUserModalModel { Id = user.Id, DisplayName = user.Name ?? user.Email, Email = user.Email, ReturnUrl = listUrl })" />
+}
+
+@section scripts {
+    <script src="~/js/admin-selection.js" asp-append-version="true"></script>
 }

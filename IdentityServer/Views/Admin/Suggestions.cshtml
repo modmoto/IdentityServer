@@ -1,0 +1,54 @@
+@using IdentityServer.Quickstart.Admin
+@model SuggestionsViewModel
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Suggested for deletion</h1>
+    <a class="btn btn-outline-secondary btn-sm" asp-controller="Account" asp-action="Logout">Sign out</a>
+</div>
+
+<partial name="_Tabs" />
+<partial name="_Messages" />
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <p class="text-muted small">
+            Only accounts that never confirmed their email and have no external login and no role are listed here.
+            Selected rows get deleted: click a row to keep that account. Your choice is not remembered, so accounts you
+            keep are suggested again the next time.
+        </p>
+
+        @if (Model.Suspicious.Count == 0 && Model.Others.Count == 0)
+        {
+            <p class="text-muted mb-0">There are no such accounts.</p>
+        }
+        else
+        {
+            <form method="post" asp-action="DeleteSuggestions" id="selection">
+                <h2 class="h6">Looks like a bot (@Model.Suspicious.Count)</h2>
+                @if (Model.Suspicious.Count == 0)
+                {
+                    <p class="text-muted small">None.</p>
+                }
+                else
+                {
+                    <partial name="_SuggestionTable" model="Model.Suspicious"
+                             view-data='new ViewDataDictionary(ViewData) { { "preselected", true }, { "group", "suspicious" } }' />
+                }
+
+                @if (Model.Others.Count > 0)
+                {
+                    <h2 class="h6 mt-4">Other unconfirmed accounts (@Model.Others.Count)</h2>
+                    <p class="text-muted small">Nothing suspicious found. These can be real people, so none is selected.</p>
+                    <partial name="_SuggestionTable" model="Model.Others"
+                             view-data='new ViewDataDictionary(ViewData) { { "preselected", false }, { "group", "others" } }' />
+                }
+            </form>
+
+            <partial name="_DeleteSelected" model='"selection"' />
+        }
+    </div>
+</div>
+
+@section scripts {
+    <script src="~/js/admin-selection.js" asp-append-version="true"></script>
+}
