@@ -1,5 +1,7 @@
 ﻿using System;
 using Duende.IdentityServer;
+using IdentityServer.Grants;
+using MongoDB.Driver;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
@@ -43,6 +45,14 @@ namespace IdentityServer
                 .PersistKeysToFileSystem(new System.IO.DirectoryInfo(System.IO.Path.Combine(WebEnvironment.ContentRootPath, "dataprotection-keys")))
                 .SetApplicationName("IdentityServer");
 
+            var mongoUrl = new MongoUrl(Environment.GetEnvironmentVariable("MONGO_DB_CONNECTION_STRING"));
+            services.AddSingleton(_ =>
+            {
+                var database = new MongoClient(mongoUrl).GetDatabase(mongoUrl.DatabaseName ?? "default");
+                MongoPersistedGrantStore.CreateIndexes(database);
+                return database;
+            });
+
             services.AddIdentityServer(options =>
                 {
                     options.EmitStaticAudienceClaim = true;
@@ -51,6 +61,7 @@ namespace IdentityServer
                 .AddInMemoryApiScopes(Config.ApiScopes)
                 .AddInMemoryApiResources(Config.ApiResources)
                 .AddInMemoryClients(Config.Clients)
+                .AddPersistedGrantStore<MongoPersistedGrantStore>()
                 .AddAspNetIdentity<MongoUser>();
 
             services.AddAuthentication()

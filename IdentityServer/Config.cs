@@ -75,6 +75,15 @@ namespace IdentityServer
 
                     AllowedGrantTypes = GrantTypes.Code,
 
+                    // stay signed in: every login gets a refresh token that is valid for a good year
+                    // from the last use
+                    AllowOfflineAccess = true,
+                    RefreshTokenUsage = TokenUsage.ReUse,
+                    RefreshTokenExpiration = TokenExpiration.Sliding,
+                    SlidingRefreshTokenLifetime = 34560000, // 400 days
+                    AbsoluteRefreshTokenLifetime = 315360000, // 10 years
+                    UpdateAccessTokenClaimsOnRefresh = true, // new names and roles apply
+
                     RedirectUris =
                     {
                         "http://localhost:5054/authentication/login-callback",
@@ -95,6 +104,7 @@ namespace IdentityServer
                         IdentityServerConstants.StandardScopes.OpenId,
                         IdentityServerConstants.StandardScopes.Profile,
                         IdentityServerConstants.StandardScopes.Email,
+                        IdentityServerConstants.StandardScopes.OfflineAccess,
                         "discord",
                         "roles",
                         "pro-pair-api"
