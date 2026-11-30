@@ -104,7 +104,8 @@ namespace IdentityServer.Quickstart.Account
                     var result = await _userManager.ConfirmEmailAsync(user, codeDecoded);
                     if (result.Succeeded)
                     {
-                        model.ConfirmedMail = true;    
+                        model.ConfirmedMail = true;
+                        model.NeedsPassword = !await _userManager.HasPasswordAsync(user);
                     }
                 
                     return View(model);
@@ -271,6 +272,19 @@ namespace IdentityServer.Quickstart.Account
                 {
                     if (!user.EmailConfirmed)
                     {
+                        // Nobody has proven to own this address yet. If the passwords differ, we can't tell which
+                        // one is the owner's, so keep neither: the owner sets one via "Forgot Password".
+                        if (await _userManager.HasPasswordAsync(user) &&
+                            !await _userManager.CheckPasswordAsync(user, model.Password))
+                        {
+                            var removed = await _userManager.RemovePasswordAsync(user);
+                            if (!removed.Succeeded)
+                            {
+                                AddErrorsToModelState(removed);
+                                return View(model);
+                            }
+                        }
+
                         return await SendRegisterMail(model, user);
                     }
                     
@@ -580,7 +594,8 @@ namespace IdentityServer.Quickstart.Account
         {
             var newEmailToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
 
-            var result = await _mailService.SendMail(model.Email, new NewAccountMail(model.Name, newEmailToken, model.ReturnUrl, model.Email));   
+            // always mail the stored address: another spelling can find the same account (e.g. "ſ" matches "s")
+            var result = await _mailService.SendMail(user.Email, new NewAccountMail(model.Name, newEmailToken, model.ReturnUrl, user.Email));
             var confirmViewModel = new ConfirmViewModel()
             {
                 Email = model.Email,

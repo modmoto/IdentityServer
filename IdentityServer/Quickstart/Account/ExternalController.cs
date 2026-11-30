@@ -203,9 +203,11 @@ namespace IdentityServer.Quickstart.Account
             if (user != null && !user.EmailConfirmed)
             {
                 // The local account never confirmed its email, but the provider just proved that this person owns
-                // the address. Mark it confirmed and link the login; the password stays, so both logins keep working.
+                // the address. Anybody can register an address they don't own, so the password may be somebody
+                // else's: remove it (the owner can set one via "Forgot Password"). This also renews the security
+                // stamp, which voids outstanding confirmation and reset links, and saves everything in one write.
                 user.EmailConfirmed = true;
-                var updated = await _userManager.UpdateAsync(user);
+                var updated = await _userManager.RemovePasswordAsync(user);
                 if (!updated.Succeeded)
                 {
                     throw new Exception("Could not confirm email: " + string.Join(", ", updated.Errors.Select(e => e.Description)));
