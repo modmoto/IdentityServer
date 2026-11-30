@@ -8,7 +8,6 @@ using Microsoft.Extensions.Logging;
 using MongoDB.Driver;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Facebook;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
@@ -23,9 +22,6 @@ namespace IdentityServer
 {
     public class Startup
     {
-        // expiry dates: https://developers.facebook.com/docs/graph-api/changelog/versions/
-        private const string FacebookGraphVersion = "v26.0";
-
         public IWebHostEnvironment WebEnvironment { get; }
 
         public Startup(IWebHostEnvironment webEnvironment)
@@ -89,7 +85,7 @@ namespace IdentityServer
             services.AddScoped<IAuthorizationHandler, IdentityProviderAdminHandler>();
             services.AddHostedService<AdminRoleSeeder>();
 
-            var authentication = services.AddAuthentication()
+            services.AddAuthentication()
                 .AddGoogle("Google", "Google", options =>
                 {
                     options.SignInScheme = IdentityServerConstants.ExternalCookieAuthenticationScheme;
@@ -109,32 +105,6 @@ namespace IdentityServer
                     // display name; the handler only maps the unique username
                     options.ClaimActions.MapJsonKey("name", "global_name");
                 });
-
-            // only registered once the Facebook app exists: without id and secret the handler fails every request
-            var facebookClientId = Environment.GetEnvironmentVariable("FACEBOOK_CLIENT_ID");
-            var facebookClientSecret = Environment.GetEnvironmentVariable("FACEBOOK_CLIENT_SECRET");
-            if (!string.IsNullOrEmpty(facebookClientId) && !string.IsNullOrEmpty(facebookClientSecret))
-            {
-                authentication.AddFacebook(FacebookDefaults.AuthenticationScheme, "Facebook", options =>
-                {
-                    options.SignInScheme = IdentityServerConstants.ExternalCookieAuthenticationScheme;
-                    options.ClientId = facebookClientId;
-                    options.ClientSecret = facebookClientSecret;
-                    // the package pins an older Graph API version, which Meta switches off after about two years
-                    options.AuthorizationEndpoint = $"https://www.facebook.com/{FacebookGraphVersion}/dialog/oauth";
-                    options.TokenEndpoint = $"https://graph.facebook.com/{FacebookGraphVersion}/oauth/access_token";
-                    options.UserInformationEndpoint = $"https://graph.facebook.com/{FacebookGraphVersion}/me";
-                    // "Cancel" in Facebook's dialog goes back to the sign-in page instead of failing
-                    options.Events.OnAccessDenied = context =>
-                    {
-                        string returnUrl = null;
-                        context.Properties?.Items.TryGetValue("returnUrl", out returnUrl);
-                        context.Response.Redirect($"/Account/Login?returnUrl={Uri.EscapeDataString(returnUrl ?? "~/")}");
-                        context.HandleResponse();
-                        return System.Threading.Tasks.Task.CompletedTask;
-                    };
-                });
-            }
         }
 
         public void Configure(IApplicationBuilder app)

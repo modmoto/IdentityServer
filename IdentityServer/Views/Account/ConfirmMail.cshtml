@@ -11,7 +11,7 @@
                 <h1 class="h5 mb-1">Email confirmed</h1>
                 @if (Model.NeedsPassword)
                 {
-                    <p class="text-muted small mb-4">Thanks! Your email address is confirmed. Your account has no password yet. Choose "Forgot Password" on the sign-in page to set one.</p>
+                    <p class="text-muted small mb-4">Thanks! Your email address is confirmed. It was registered more than once with different passwords, so we kept none of them. Choose "Forgot Password" on the sign-in page to set yours.</p>
                 }
                 else
                 {
@@ -33,7 +33,7 @@
             else
             {
                 <h1 class="h5 mb-1">Confirmation failed</h1>
-                <p class="text-muted small mb-0">The confirmation link is invalid or has expired. To get a new one, register again with your email, or sign in with Facebook again if you came from there.</p>
+                <p class="text-muted small mb-0">The confirmation link is invalid or has expired. Register again with your email to get a new one.</p>
             }
         </div>
     </div>
