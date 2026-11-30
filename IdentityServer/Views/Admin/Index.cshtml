@@ -1,0 +1,142 @@
+@using IdentityServer.Quickstart.Admin
+@model UserListViewModel
+@{
+    var listUrl = $"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
+    var firstShown = Math.Max(1, Model.PageNumber - 2);
+    var lastShown = Math.Min(Model.TotalPages, Model.PageNumber + 2);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">User management</h1>
+    <a class="btn btn-outline-secondary btn-sm" asp-controller="Account" asp-action="Logout">Sign out</a>
+</div>
+
+<partial name="_Messages" />
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="mb-3">
+            <input type="hidden" name="pageSize" value="@Model.PageSize" />
+            <div class="input-group">
+                <input type="search" class="form-control" name="search" value="@Model.Search"
+                       placeholder="Search by name, email, Discord name or id" aria-label="Search users" autofocus />
+                <div class="input-group-append">
+                    <button type="submit" class="btn btn-primary">Search</button>
+                    @if (!string.IsNullOrEmpty(Model.Search))
+                    {
+                        <a class="btn btn-outline-secondary" asp-action="Index" asp-route-pageSize="@Model.PageSize">Clear</a>
+                    }
+                </div>
+            </div>
+        </form>
+
+        @if (Model.Users.Count == 0)
+        {
+            <p class="text-muted mb-3">No users found.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover table-sm">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Discord</th>
+                            <th>Roles</th>
+                            <th class="text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in Model.Users)
+                        {
+                            <tr>
+                                <td class="align-middle">
+                                    @user.Name
+                                    @if (user.IsSelf)
+                                    {
+                                        <span class="badge badge-info">You</span>
+                                    }
+                                </td>
+                                <td class="align-middle">
+                                    @user.Email
+                                    @if (!user.EmailConfirmed)
+                                    {
+                                        <span class="badge badge-warning">Not confirmed</span>
+                                    }
+                                </td>
+                                <td class="align-middle">@user.DiscordUsername</td>
+                                <td class="align-middle">
+                                    @foreach (var role in user.Roles)
+                                    {
+                                        if (AdminRoles.All.TryGetValue(role, out var roleName))
+                                        {
+                                            <span class="badge badge-primary mr-1">@roleName</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-secondary mr-1">@role</span>
+                                        }
+                                    }
+                                </td>
+                                <td class="align-middle text-right text-nowrap">
+                                    <a class="btn btn-outline-primary btn-sm" asp-action="Edit" asp-route-id="@user.Id" asp-route-returnUrl="@listUrl">Edit</a>
+                                    <button type="button" class="btn btn-outline-danger btn-sm" data-toggle="modal"
+                                            data-target="#delete-@user.Id" disabled="@user.IsSelf">Delete</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center">
+            <span class="text-muted small mb-2">
+                @Model.TotalCount user(s), page @Model.PageNumber of @Model.TotalPages
+            </span>
+
+            @if (Model.TotalPages > 1)
+            {
+                <nav aria-label="Pages" class="mb-2">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(Model.PageNumber == 1 ? "disabled" : null)">
+                            <a class="page-link" asp-action="Index" asp-route-search="@Model.Search" asp-route-pageSize="@Model.PageSize" asp-route-pageNumber="1" aria-label="First page">&laquo;</a>
+                        </li>
+                        <li class="page-item @(Model.PageNumber == 1 ? "disabled" : null)">
+                            <a class="page-link" asp-action="Index" asp-route-search="@Model.Search" asp-route-pageSize="@Model.PageSize" asp-route-pageNumber="@(Model.PageNumber - 1)" aria-label="Previous page">&lsaquo;</a>
+                        </li>
+                        @for (var number = firstShown; number <= lastShown; number++)
+                        {
+                            <li class="page-item @(number == Model.PageNumber ? "active" : null)">
+                                <a class="page-link" asp-action="Index" asp-route-search="@Model.Search" asp-route-pageSize="@Model.PageSize" asp-route-pageNumber="@number">@number</a>
+                            </li>
+                        }
+                        <li class="page-item @(Model.PageNumber == Model.TotalPages ? "disabled" : null)">
+                            <a class="page-link" asp-action="Index" asp-route-search="@Model.Search" asp-route-pageSize="@Model.PageSize" asp-route-pageNumber="@(Model.PageNumber + 1)" aria-label="Next page">&rsaquo;</a>
+                        </li>
+                        <li class="page-item @(Model.PageNumber == Model.TotalPages ? "disabled" : null)">
+                            <a class="page-link" asp-action="Index" asp-route-search="@Model.Search" asp-route-pageSize="@Model.PageSize" asp-route-pageNumber="@Model.TotalPages" aria-label="Last page">&raquo;</a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+
+            <div class="d-flex align-items-center mb-2">
+                <span class="text-muted small mr-2">Per page</span>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Users per page">
+                    @foreach (var size in UserListViewModel.PageSizes)
+                    {
+                        <a class="btn @(size == Model.PageSize ? "btn-secondary active" : "btn-outline-secondary")"
+                           asp-action="Index" asp-route-search="@Model.Search" asp-route-pageSize="@size">@size</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@foreach (var user in Model.Users.Where(u => !u.IsSelf))
+{
+    <partial name="_DeleteUserModal" model="@(new DeleteUserModalModel { Id = user.Id, DisplayName = user.Name ?? user.Email, Email = user.Email, ReturnUrl = listUrl })" />
+}

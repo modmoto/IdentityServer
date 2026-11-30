@@ -1,8 +1,16 @@
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+}
 <div class="login-container container">
     <div class="card border-0 shadow-sm">
         <div class="card-body p-4">
             <h1 class="h5 mb-1">Access denied</h1>
             <p class="text-muted small mb-0">You do not have access to that resource.</p>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a class="btn btn-outline-secondary btn-block mt-4" asp-controller="Account" asp-action="Logout">Sign out</a>
+            }
         </div>
     </div>
 </div>

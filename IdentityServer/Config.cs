@@ -60,7 +60,8 @@ namespace IdentityServer
                         IdentityServerConstants.StandardScopes.Profile,
                         IdentityServerConstants.StandardScopes.Email,
                         IdentityServerConstants.StandardScopes.OfflineAccess,
-                        "discord"
+                        "discord",
+                        "roles"
                     }
                 },
 

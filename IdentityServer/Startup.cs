@@ -1,9 +1,11 @@
 ﻿using System;
 using Duende.IdentityServer;
 using IdentityServer.Grants;
+using IdentityServer.Quickstart.Admin;
 using MongoDB.Driver;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -63,6 +65,13 @@ namespace IdentityServer
                 .AddInMemoryClients(Config.Clients)
                 .AddPersistedGrantStore<MongoPersistedGrantStore>()
                 .AddAspNetIdentity<MongoUser>();
+
+            // admin UI under /admin, signed in with the normal login cookie
+            services.AddAuthorization(options => options.AddPolicy(IdentityProviderAdminPolicy.Name, policy => policy
+                .RequireAuthenticatedUser()
+                .AddRequirements(new IdentityProviderAdminRequirement())));
+            services.AddScoped<IAuthorizationHandler, IdentityProviderAdminHandler>();
+            services.AddHostedService<AdminRoleSeeder>();
 
             services.AddAuthentication()
                 .AddGoogle("Google", "Google", options =>

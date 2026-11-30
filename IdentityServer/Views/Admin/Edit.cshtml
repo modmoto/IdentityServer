@@ -1,0 +1,87 @@
+@using IdentityServer.Quickstart.Admin
+@model UserEditViewModel
+@{
+    var listUrl = Url.IsLocalUrl(Model.ReturnUrl) ? Model.ReturnUrl : Url.Action("Index");
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h1 class="h4 mb-0 text-break">Edit @Model.DisplayName</h1>
+            <a class="btn btn-outline-secondary btn-sm text-nowrap ml-2" href="@listUrl">Back to list</a>
+        </div>
+
+        <partial name="_ValidationSummary" />
+
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-body p-4">
+                <form method="post" asp-action="Edit" asp-route-id="@Model.Id">
+                    <input type="hidden" asp-for="ReturnUrl" />
+
+                    <div class="form-group">
+                        <label asp-for="Name"></label>
+                        <input type="text" class="form-control" asp-for="Name" />
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="Email"></label>
+                        <input type="email" class="form-control" asp-for="Email" />
+                        <small class="form-text text-muted">The user signs in with this address.</small>
+                    </div>
+                    <div class="form-group form-check">
+                        <input type="checkbox" class="form-check-input" asp-for="EmailConfirmed" disabled="@Model.IsSelf" />
+                        <label class="form-check-label" asp-for="EmailConfirmed"></label>
+                    </div>
+
+                    <fieldset class="form-group">
+                        <legend class="col-form-label">Roles</legend>
+                        @foreach (var role in AdminRoles.All)
+                        {
+                            var ownAdminRole = Model.IsSelf && role.Key == AdminRoles.IdentityProvider;
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" id="role-@role.Key" name="Roles" value="@role.Key"
+                                       checked="@(ownAdminRole || Model.Roles.Contains(role.Key))" disabled="@ownAdminRole" />
+                                <label class="form-check-label" for="role-@role.Key">@role.Value</label>
+                            </div>
+                        }
+                        @if (Model.IsSelf)
+                        {
+                            <small class="form-text text-muted">This is your account: you cannot remove your own admin access.</small>
+                        }
+                    </fieldset>
+
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <a class="btn btn-link" href="@listUrl">Cancel</a>
+                </form>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-body p-4">
+                <h2 class="h6">Details</h2>
+                <dl class="row small mb-0 text-break">
+                    <dt class="col-sm-4">Id</dt>
+                    <dd class="col-sm-8">@Model.Id</dd>
+                    <dt class="col-sm-4">User name</dt>
+                    <dd class="col-sm-8">@Model.UserName</dd>
+                    <dt class="col-sm-4">Password</dt>
+                    <dd class="col-sm-8">@(Model.HasPassword ? "Set" : "None")</dd>
+                    <dt class="col-sm-4">External logins</dt>
+                    <dd class="col-sm-8">@(Model.ExternalLogins.Any() ? string.Join(", ", Model.ExternalLogins) : "None")</dd>
+                    <dt class="col-sm-4">Discord</dt>
+                    <dd class="col-sm-8">@(Model.DiscordId == null ? "Not linked" : $"{Model.DiscordUsername} ({Model.DiscordId})")</dd>
+                    @if (Model.OtherRoles.Any())
+                    {
+                        <dt class="col-sm-4">Other roles</dt>
+                        <dd class="col-sm-8">@string.Join(", ", Model.OtherRoles)</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        @if (!Model.IsSelf)
+        {
+            <button type="button" class="btn btn-outline-danger" data-toggle="modal" data-target="#delete-@Model.Id">Delete user</button>
+            <partial name="_DeleteUserModal" model="@(new DeleteUserModalModel { Id = Model.Id, DisplayName = Model.DisplayName, Email = Model.UserName, ReturnUrl = listUrl })" />
+        }
+    </div>
+</div>

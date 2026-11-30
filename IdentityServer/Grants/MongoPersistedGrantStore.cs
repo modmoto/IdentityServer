@@ -65,9 +65,10 @@ namespace IdentityServer.Grants
             if (!string.IsNullOrWhiteSpace(filter.SubjectId)) all.Add(by.Eq(g => g.SubjectId, filter.SubjectId));
             if (!string.IsNullOrWhiteSpace(filter.SessionId)) all.Add(by.Eq(g => g.SessionId, filter.SessionId));
             if (!string.IsNullOrWhiteSpace(filter.ClientId)) all.Add(by.Eq(g => g.ClientId, filter.ClientId));
-            if (filter.ClientIds != null) all.Add(by.In(g => g.ClientId, filter.ClientIds));
+            // the lists are empty, not null, when unused: "in nothing" would never match
+            if (filter.ClientIds?.Any() == true) all.Add(by.In(g => g.ClientId, filter.ClientIds));
             if (!string.IsNullOrWhiteSpace(filter.Type)) all.Add(by.Eq(g => g.Type, filter.Type));
-            if (filter.Types != null) all.Add(by.In(g => g.Type, filter.Types));
+            if (filter.Types?.Any() == true) all.Add(by.In(g => g.Type, filter.Types));
             // an empty filter would match every grant
             if (all.Count == 0) throw new ArgumentException("A grant filter must name something.", nameof(filter));
             return by.And(all);
