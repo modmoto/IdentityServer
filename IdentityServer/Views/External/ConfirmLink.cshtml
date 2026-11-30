@@ -1,0 +1,24 @@
+@* true once Facebook is connected *@
+@model bool
+
+<div class="login-container container">
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            @if (Model)
+            {
+                <h1 class="h5 mb-1">Facebook connected</h1>
+                <p class="text-muted small mb-4">Thanks! You can sign in with Facebook now.</p>
+                <a class="btn btn-primary btn-block" asp-controller="External" asp-action="Challenge" asp-route-scheme="Facebook" asp-route-returnUrl="@ViewData["ReturnUrl"]">Sign in with Facebook</a>
+            }
+            else
+            {
+                <h1 class="h5 mb-1">Connect Facebook</h1>
+                <p class="text-muted small mb-4">Only continue if you just tried to sign in with Facebook. Otherwise close this page.</p>
+                @* without an action the form posts to the URL of this page, including the token *@
+                <form method="post">
+                    <button class="btn btn-primary btn-block">Connect Facebook</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>

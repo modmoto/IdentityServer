@@ -10,7 +10,9 @@ using Duende.IdentityServer.Events;
 using Duende.IdentityServer.Services;
 using Duende.IdentityServer.Stores;
 using Duende.IdentityModel;
+using IdentityServer.Quickstart.Mail;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Facebook;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -28,19 +30,22 @@ namespace IdentityServer.Quickstart.Account
         private readonly IClientStore _clientStore;
         private readonly ILogger<ExternalController> _logger;
         private readonly IEventService _events;
+        private readonly IMailService _mailService;
 
         public ExternalController(
             UserManager<MongoUser> userManager,
             IIdentityServerInteractionService interaction,
             IClientStore clientStore,
             IEventService events,
-            ILogger<ExternalController> logger)
+            ILogger<ExternalController> logger,
+            IMailService mailService)
         {
             _userManager = userManager;
             _interaction = interaction;
             _clientStore = clientStore;
             _logger = logger;
             _events = events;
+            _mailService = mailService;
         }
 
         /// <summary>
@@ -108,15 +113,37 @@ namespace IdentityServer.Quickstart.Account
             // prefer the display name ("name"), Discord puts its unique username into ClaimTypes.Name
             var name = (externalUser.FindFirst(JwtClaimTypes.Name) ?? externalUser.FindFirst(ClaimTypes.Name))?.Value ?? email;
 
-            if (string.IsNullOrEmpty(email) || !emailVerified)
+            MongoUser user;
+            if (provider == FacebookDefaults.AuthenticationScheme)
             {
-                // we only accept providers that verified the email, otherwise accounts could be hijacked by linking
-                await HttpContext.SignOutAsync(IdentityServerConstants.ExternalCookieAuthenticationScheme);
-                ViewData["ReturnUrl"] = result.Properties.Items["returnUrl"];
-                return View("ExternalError", "Your account does not have a verified email address, so we cannot sign you in with it.");
-            }
+                // Facebook doesn't tell whether it verified the address, so before the first sign in the person
+                // proves by mail that it is theirs. This also applies to accounts that are confirmed already.
+                user = await _userManager.FindByLoginAsync(provider, providerUserId);
+                if (user == null)
+                {
+                    await HttpContext.SignOutAsync(IdentityServerConstants.ExternalCookieAuthenticationScheme);
+                    var requestedUrl = result.Properties.Items["returnUrl"];
+                    if (string.IsNullOrEmpty(email))
+                    {
+                        ViewData["ReturnUrl"] = requestedUrl;
+                        return View("ExternalError", "Facebook did not share an email address with us, so we cannot sign you in with it. If you declined to share it, remove this app in your Facebook settings and try again.");
+                    }
 
-            var user = await FindOrCreateUser(provider, providerUserId, email, name);
+                    return await SendLinkMail(providerUserId, email, name, requestedUrl);
+                }
+            }
+            else
+            {
+                if (string.IsNullOrEmpty(email) || !emailVerified)
+                {
+                    // we only accept providers that verified the email, otherwise accounts could be hijacked by linking
+                    await HttpContext.SignOutAsync(IdentityServerConstants.ExternalCookieAuthenticationScheme);
+                    ViewData["ReturnUrl"] = result.Properties.Items["returnUrl"];
+                    return View("ExternalError", "Your account does not have a verified email address, so we cannot sign you in with it.");
+                }
+
+                user = await FindOrCreateUser(provider, providerUserId, email, name);
+            }
 
             if (provider == "Discord")
             {
@@ -174,9 +201,59 @@ namespace IdentityServer.Quickstart.Account
         }
 
         /// <summary>
-        /// Finds the local user linked to this external login. If none exists, links an existing
-        /// account with the same (verified) email or creates a new one.
+        /// Target of the link in the confirmation mail. Opening it only shows a button, because mail scanners open
+        /// links. The button posts to the same URL, which connects the Facebook login.
         /// </summary>
+        [HttpGet, HttpPost]
+        [AutoValidateAntiforgeryToken]
+        public async Task<IActionResult> ConfirmLink(string email, string facebookId, string token, string returnUrl)
+        {
+            const string provider = FacebookDefaults.AuthenticationScheme;
+            ViewData["ReturnUrl"] = returnUrl;
+
+            if (email != null && facebookId != null && token != null)
+            {
+                if (await _userManager.FindByLoginAsync(provider, facebookId) != null)
+                {
+                    return View(true);
+                }
+
+                var user = await _userManager.FindByEmailAsync(email);
+                if (user != null && await _userManager.VerifyUserTokenAsync(user, TokenOptions.DefaultProvider, LinkPurpose(facebookId), token))
+                {
+                    var confirmed = HttpMethods.IsPost(Request.Method);
+                    if (confirmed)
+                    {
+                        await FindOrCreateUser(provider, facebookId, user.Email, user.UserName);
+                    }
+
+                    return View(confirmed);
+                }
+            }
+
+            return View("~/Views/Account/ConfirmMail.cshtml", new ConfirmViewModel());
+        }
+
+        private async Task<IActionResult> SendLinkMail(string facebookId, string email, string name, string returnUrl)
+        {
+            // the token belongs to a user, so a new address gets its (unconfirmed, passwordless) account right away
+            var user = await _userManager.FindByEmailAsync(email) ?? await CreateUser(email, name, false);
+            // valid for 24 hours, a changed password or email voids it
+            var token = await _userManager.GenerateUserTokenAsync(user, TokenOptions.DefaultProvider, LinkPurpose(facebookId));
+
+            // always mail the stored address: another spelling can find the same account (e.g. "ſ" matches "s")
+            var state = await _mailService.SendMail(user.Email, new LinkAccountMail(name, user.Email, facebookId, token, returnUrl));
+            if (state != MailState.Sent)
+            {
+                ViewData["ReturnUrl"] = returnUrl;
+                return View("ExternalError", "We could not send the confirmation mail. Please try again later or contact support.");
+            }
+
+            return View("~/Views/Account/ConfirmMail.cshtml", new ConfirmViewModel { MailSent = state });
+        }
+
+        private static string LinkPurpose(string facebookId) => $"link-facebook:{facebookId}";
+
         private async Task SetUserClaim(MongoUser user, string type, string value)
         {
             var existing = (await _userManager.GetClaimsAsync(user)).FirstOrDefault(c => c.Type == type);
@@ -194,6 +271,10 @@ namespace IdentityServer.Quickstart.Account
             }
         }
 
+        /// <summary>
+        /// Finds the local user linked to this external login. If none exists, links an existing
+        /// account with the same (verified) email or creates a new one.
+        /// </summary>
         private async Task<MongoUser> FindOrCreateUser(string provider, string providerUserId, string email, string name)
         {
             var user = await _userManager.FindByLoginAsync(provider, providerUserId);
@@ -217,30 +298,34 @@ namespace IdentityServer.Quickstart.Account
                 }
             }
 
-            if (user == null)
-            {
-                user = new MongoUser
-                {
-                    UserName = email,
-                    Email = email,
-                    EmailConfirmed = true,
-                    Claims = new List<IdentityUserClaim<string>>
-                    {
-                        new() { ClaimType = JwtClaimTypes.GivenName, ClaimValue = name },
-                    },
-                };
-
-                var created = await _userManager.CreateAsync(user);
-                if (!created.Succeeded)
-                {
-                    throw new Exception("Could not create user: " + string.Join(", ", created.Errors.Select(e => e.Description)));
-                }
-            }
+            user ??= await CreateUser(email, name, true);
 
             var added = await _userManager.AddLoginAsync(user, new UserLoginInfo(provider, providerUserId, provider));
             if (!added.Succeeded)
             {
                 throw new Exception("Could not link external login: " + string.Join(", ", added.Errors.Select(e => e.Description)));
+            }
+
+            return user;
+        }
+
+        private async Task<MongoUser> CreateUser(string email, string name, bool emailConfirmed)
+        {
+            var user = new MongoUser
+            {
+                UserName = email,
+                Email = email,
+                EmailConfirmed = emailConfirmed,
+                Claims = new List<IdentityUserClaim<string>>
+                {
+                    new() { ClaimType = JwtClaimTypes.GivenName, ClaimValue = name },
+                },
+            };
+
+            var created = await _userManager.CreateAsync(user);
+            if (!created.Succeeded)
+            {
+                throw new Exception("Could not create user: " + string.Join(", ", created.Errors.Select(e => e.Description)));
             }
 
             return user;

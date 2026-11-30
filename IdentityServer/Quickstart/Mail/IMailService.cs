@@ -16,6 +16,7 @@ namespace IdentityServer.Quickstart.Mail
     {
         Task<MailState> SendMail(string email, NewAccountMail mailBody);
         Task<MailState> SendMail(string email, ResetPasswordMailModel mailBody);
+        Task<MailState> SendMail(string email, LinkAccountMail mailBody);
         Task SendNewSeasonMails(string listDeadline, string seasonStart);
     }
 
@@ -52,6 +53,20 @@ namespace IdentityServer.Quickstart.Mail
             try
             {
                 return await SendMailForReal(email, email, mailBody.Subject, false, "/Views/Emails/ResetPasswordAccountMail.cshtml", mailBody);
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Mail sending failed");
+                return MailState.Error;
+            }
+        }
+
+        public async Task<MailState> SendMail(string email, LinkAccountMail mailBody)
+        {
+            try
+            {
+                // no BCC copy, the link in this mail gives access to the account
+                return await SendMailForReal(email, email, mailBody.Subject, false, "/Views/Emails/LinkAccountMail.cshtml", mailBody);
             }
             catch (Exception e)
             {

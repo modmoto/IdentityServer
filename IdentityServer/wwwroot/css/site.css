@@ -82,6 +82,20 @@
   border-color: #4752c4;
 }
 
+/* "Sign in with Facebook" button in Facebook's brand color */
+.btn-google.btn-facebook {
+  color: #fff;
+  background-color: #1877f2;
+  border-color: #1877f2;
+}
+
+.btn-google.btn-facebook:hover,
+.btn-google.btn-facebook:focus {
+  color: #fff;
+  background-color: #1666d4;
+  border-color: #1666d4;
+}
+
 .grants-page .card {
   margin-top: 20px;
   border-bottom: 1px solid lightgray;

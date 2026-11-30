@@ -1,0 +1,19 @@
+@model IdentityServer.Quickstart.Mail.LinkAccountMail
+
+@{
+  Layout = "_EmailLayout";
+}
+
+<h1 style="margin: 0 0 16px; font-size: 20px; line-height: 28px; font-weight: 600; color: #212529;">Confirm sign in with Facebook</h1>
+<p style="margin: 0 0 12px;">Hi,</p>
+<p style="margin: 0;">
+  the Facebook account "@Model.Name" wants to sign in with this email address. If that was you, click the button
+  below to confirm. You only have to do this once.
+</p>
+
+<partial name="_EmailButton" model='("Connect Facebook", Model.ConfirmLink)' />
+
+<p style="margin: 16px 0 0; font-size: 13px; line-height: 20px; color: #6c757d;">
+  The link is valid for 24 hours. If you did not try to sign in with Facebook, ignore this mail and do not click
+  the link.
+</p>
