@@ -14,13 +14,15 @@ namespace IdentityServer.Quickstart.Admin
         public const string IdentityProvider = "admin-identity-provider";
         public const string FadingFlame = "admin-fading-flame";
         public const string ProPair = "admin-pro-pair";
+        public const string WhatsForDinner = "admin-whats-for-dinner";
 
         /// <summary>All roles that can be assigned in the admin UI, with their display names.</summary>
         public static readonly IReadOnlyDictionary<string, string> All = new Dictionary<string, string>
         {
             { IdentityProvider, "Admin Identity Provider" },
             { FadingFlame, "Admin Fading Flame" },
-            { ProPair, "Admin ProPair" }
+            { ProPair, "Admin ProPair" },
+            { WhatsForDinner, "Admin WhatsForDinner" }
         };
 
         /// <summary>All role claims of the user, including ones that were added by hand in the database.</summary>
