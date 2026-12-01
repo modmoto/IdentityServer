@@ -83,7 +83,6 @@ namespace IdentityServer
                 .RequireAuthenticatedUser()
                 .AddRequirements(new IdentityProviderAdminRequirement())));
             services.AddScoped<IAuthorizationHandler, IdentityProviderAdminHandler>();
-            services.AddHostedService<AdminRoleSeeder>();
 
             services.AddAuthentication()
                 .AddGoogle("Google", "Google", options =>
