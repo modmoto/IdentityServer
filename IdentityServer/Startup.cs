@@ -5,6 +5,7 @@ using IdentityServer.Quickstart.Account;
 using IdentityServer.Quickstart.Admin;
 using IdentityServer.Quickstart.Captcha;
 using Microsoft.Extensions.Logging;
+using Microsoft.IdentityModel.Tokens;
 using MongoDB.Driver;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Authentication;
@@ -70,6 +71,7 @@ namespace IdentityServer
             services.AddIdentityServer(options =>
                 {
                     options.EmitStaticAudienceClaim = true;
+                    options.KeyManagement.SigningAlgorithms = new[] { new Duende.IdentityServer.Configuration.SigningAlgorithmOptions(SecurityAlgorithms.EcdsaSha256) };
                 })
                 .AddInMemoryIdentityResources(Config.IdentityResources)
                 .AddInMemoryApiScopes(Config.ApiScopes)

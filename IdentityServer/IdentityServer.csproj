@@ -31,7 +31,6 @@
   </ItemGroup>
   
   <ItemGroup>
-    <_ContentIncludedByDefault Remove="keys\is-signing-key-B744E12AF8DB2460E87DF3B8E5458062.json" />
   </ItemGroup>
   
   <ProjectExtensions><VisualStudio><UserProperties properties_4launchsettings_1json__JsonSchema="" /></VisualStudio></ProjectExtensions>
