@@ -1,0 +1,67 @@
+stages:
+  - stage: Build
+    jobs:
+      - job: build_and_test
+        pool:
+          vmImage: "ubuntu-latest"
+
+        services:
+          mongo:
+            image: mongo:latest
+            ports:
+              - 27017:27017
+            options: >-
+              --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping: 1})'"
+              --health-interval 2s
+              --health-timeout 5s
+              --health-retries 30
+
+        steps:
+          - task: UseDotNet@2
+            inputs:
+              packageType: 'sdk'
+              version: '11.0.x'
+
+          - task: DotNetCoreCLI@2
+            displayName: 'restore'
+            inputs:
+              command: 'restore'
+              feedsToUse: 'select'
+
+          - task: DotNetCoreCLI@2
+            displayName: 'build'
+            inputs:
+              command: 'build'
+
+          - task: DotNetCoreCLI@2
+            displayName: 'unit tests'
+            env:
+              TESTING_MONGO_CONNECTION_STRING: 'mongodb://127.0.0.1:27017'
+            inputs:
+              command: 'test'
+              projects: '**/*Tests.csproj'
+
+          - task: Docker@2
+            displayName: 'docker build and push'
+            condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/master'), ne(variables['Build.Reason'], 'PullRequest'))
+            inputs:
+              containerRegistry: 'official-docker-modmoto'
+              repository: 'modmoto/identity-server'
+              command: 'buildAndPush'
+              Dockerfile: '**/Dockerfile'
+              buildContext: '.'
+              tags: |
+                $(Build.BuildID)
+
+          - task: CopyFiles@2
+            displayName: publish docker-compose and env files
+            inputs:
+              contents: |
+                **/*docker-compose.yml
+                deploy/*.env
+              targetFolder: $(Build.ArtifactStagingDirectory)
+
+          - task: PublishPipelineArtifact@1
+            inputs:
+              targetPath: $(Build.ArtifactStagingDirectory)
+              artifact: 'docker-compose'
