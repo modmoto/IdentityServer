@@ -23,7 +23,8 @@ namespace IdentityServer
             new ApiScope[]
             {
                 new ApiScope("pro-pair-api", "ProPair API"),
-                new ApiScope("whats-for-dinner-api", "WhatsForDinner API")
+                new ApiScope("whats-for-dinner-api", "WhatsForDinner API"),
+                new ApiScope("blindpick-api", "BlindPick API")
             };
 
         // access tokens for the ProPair API get the audience "pro-pair-api" and these user claims
@@ -38,6 +39,11 @@ namespace IdentityServer
                 new ApiResource("whats-for-dinner-api", "WhatsForDinner API")
                 {
                     Scopes = { "whats-for-dinner-api" },
+                    UserClaims = { "role", "given_name", "email" }
+                },
+                new ApiResource("blindpick-api", "BlindPick API")
+                {
+                    Scopes = { "blindpick-api" },
                     UserClaims = { "role", "given_name", "email" }
                 }
             };
@@ -162,6 +168,53 @@ namespace IdentityServer
                         "discord",
                         "roles",
                         "whats-for-dinner-api"
+                    }
+                },
+
+                // BlindPick: Blazor WebAssembly logs in itself in the browser (public client, PKCE, no secret)
+                // and calls its API with a JWT access token for "blindpick-api".
+                new Client
+                {
+                    ClientId = "blindpick",
+                    ClientName = "BlindPick",
+                    RequireClientSecret = false,
+                    RequirePkce = true,
+
+                    AllowedGrantTypes = GrantTypes.Code,
+
+                    // stay signed in: every login gets a refresh token that is valid for a good year
+                    // from the last use
+                    AllowOfflineAccess = true,
+                    RefreshTokenUsage = TokenUsage.ReUse,
+                    RefreshTokenExpiration = TokenExpiration.Sliding,
+                    SlidingRefreshTokenLifetime = 34560000, // 400 days
+                    AbsoluteRefreshTokenLifetime = 315360000, // 10 years
+                    UpdateAccessTokenClaimsOnRefresh = true, // new names and roles apply
+
+                    RedirectUris =
+                    {
+                        "http://localhost:5180/authentication/login-callback",
+                        "https://blindpick.modmoto.dev/authentication/login-callback",
+                        "https://test.blindpick.modmoto.dev/authentication/login-callback"
+                    },
+                    PostLogoutRedirectUris =
+                    {
+                        "http://localhost:5180/authentication/logout-callback",
+                        "https://blindpick.modmoto.dev/authentication/logout-callback",
+                        "https://test.blindpick.modmoto.dev/authentication/logout-callback"
+                    },
+                    // the browser calls the token endpoint directly
+                    AllowedCorsOrigins = { "http://localhost:5180", "https://blindpick.modmoto.dev", "https://test.blindpick.modmoto.dev" },
+
+                    AllowedScopes = new List<string>
+                    {
+                        IdentityServerConstants.StandardScopes.OpenId,
+                        IdentityServerConstants.StandardScopes.Profile,
+                        IdentityServerConstants.StandardScopes.Email,
+                        IdentityServerConstants.StandardScopes.OfflineAccess,
+                        "discord",
+                        "roles",
+                        "blindpick-api"
                     }
                 }
             };
