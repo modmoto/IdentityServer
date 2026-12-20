@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Duende.IdentityServer;
 using IdentityServer.Grants;
 using IdentityServer.Quickstart.Account;
@@ -17,6 +17,7 @@ using Microsoft.Extensions.Hosting;
 using AspNetCore.Identity.Mongo;
 using AspNetCore.Identity.Mongo.Model;
 using IdentityServer.Quickstart.Mail;
+using IdentityServer.Quickstart.Register;
 using Microsoft.AspNetCore.Identity;
 
 namespace IdentityServer
@@ -71,6 +72,7 @@ namespace IdentityServer
             services.AddIdentityServer(options =>
                 {
                     options.EmitStaticAudienceClaim = true;
+                    options.Discovery.CustomEntries.Add("registration_endpoint", "~/connect/register");
                     options.KeyManagement.SigningAlgorithms = new[] { new Duende.IdentityServer.Configuration.SigningAlgorithmOptions(SecurityAlgorithms.EcdsaSha256) };
                 })
                 .AddInMemoryIdentityResources(Config.IdentityResources)
@@ -78,7 +80,8 @@ namespace IdentityServer
                 .AddInMemoryApiResources(Config.ApiResources)
                 .AddInMemoryClients(Config.Clients)
                 .AddPersistedGrantStore<MongoPersistedGrantStore>()
-                .AddAspNetIdentity<MongoUser>();
+                .AddAspNetIdentity<MongoUser>()
+                .AddRedirectUriValidator<AiAssistantRedirectUriValidator>();
 
             // admin UI under /admin, signed in with the normal login cookie
             services.AddAuthorization(options => options.AddPolicy(IdentityProviderAdminPolicy.Name, policy => policy

@@ -1,4 +1,5 @@
-﻿using System;
+using IdentityServer.Quickstart.Register;
+using System;
 using Duende.IdentityServer.Models;
 using System.Collections.Generic;
 using Duende.IdentityServer;
@@ -234,7 +235,7 @@ namespace IdentityServer
                 // public client with PKCE; the user signs in here and agrees, the assistant never sees credentials
                 new Client
                 {
-                    ClientId = "four-seasons-ai",
+                    ClientId = AiAssistant.ClientId,
                     ClientName = "your AI assistant (FourSeasons)",
                     RequireClientSecret = false,
                     RequirePkce = true,
@@ -249,13 +250,8 @@ namespace IdentityServer
                     AbsoluteRefreshTokenLifetime = 34560000, // 400 days
                     UpdateAccessTokenClaimsOnRefresh = true,
 
-                    RedirectUris =
-                    {
-                        "https://claude.ai/api/mcp/auth_callback",
-                        "https://claude.com/api/mcp/auth_callback",
-                        // ChatGPT, stable as long as we send "iss" in the response (RFC 9207)
-                        "https://chatgpt.com/connector_platform_oauth_redirect"
-                    },
+                    // checked by AiAssistantRedirectUriValidator
+                    RedirectUris = AiAssistant.RedirectUris,
 
                     AllowedScopes = new List<string>
                     {
