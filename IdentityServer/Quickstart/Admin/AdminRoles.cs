@@ -16,6 +16,7 @@ namespace IdentityServer.Quickstart.Admin
         public const string ProPair = "admin-pro-pair";
         public const string WhatsForDinner = "admin-whats-for-dinner";
         public const string WhatsForDinnerPremium = "premium-whats-for-dinner";
+        public const string FourSeasons = "admin-four-seasons";
 
         /// <summary>All roles that can be assigned in the admin UI, with their display names.</summary>
         public static readonly IReadOnlyDictionary<string, string> All = new Dictionary<string, string>
@@ -24,7 +25,8 @@ namespace IdentityServer.Quickstart.Admin
             { FadingFlame, "Admin Fading Flame" },
             { ProPair, "Admin ProPair" },
             { WhatsForDinner, "Admin WhatsForDinner" },
-            { WhatsForDinnerPremium, "Premium WhatsForDinner" }
+            { WhatsForDinnerPremium, "Premium WhatsForDinner" },
+            { FourSeasons, "Admin FourSeasons" }
         };
 
         /// <summary>All role claims of the user, including ones that were added by hand in the database.</summary>
