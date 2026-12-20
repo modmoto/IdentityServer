@@ -230,12 +230,12 @@ namespace IdentityServer
                     }
                 },
 
-                // AI assistant (Claude connector) working on a user's gardens through the MCP server of FourSeasons:
+                // AI assistant (Claude or ChatGPT connector) working on a user's gardens through the MCP server of FourSeasons:
                 // public client with PKCE; the user signs in here and agrees, the assistant never sees credentials
                 new Client
                 {
                     ClientId = "four-seasons-ai",
-                    ClientName = "Claude (FourSeasons)",
+                    ClientName = "your AI assistant (FourSeasons)",
                     RequireClientSecret = false,
                     RequirePkce = true,
                     RequireConsent = true,
@@ -252,7 +252,9 @@ namespace IdentityServer
                     RedirectUris =
                     {
                         "https://claude.ai/api/mcp/auth_callback",
-                        "https://claude.com/api/mcp/auth_callback"
+                        "https://claude.com/api/mcp/auth_callback",
+                        // ChatGPT, stable as long as we send "iss" in the response (RFC 9207)
+                        "https://chatgpt.com/connector_platform_oauth_redirect"
                     },
 
                     AllowedScopes = new List<string>
