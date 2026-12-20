@@ -24,7 +24,9 @@ namespace IdentityServer
             {
                 new ApiScope("pro-pair-api", "ProPair API"),
                 new ApiScope("whats-for-dinner-api", "WhatsForDinner API"),
-                new ApiScope("four-seasons-api", "FourSeasons API")
+                new ApiScope("four-seasons-api", "FourSeasons API"),
+                // shown on the consent page when an AI assistant asks for access
+                new ApiScope("four-seasons-mcp", "Read and change your FourSeasons gardens")
             };
 
         // access tokens for the ProPair API get the audience "pro-pair-api" and these user claims
@@ -45,8 +47,18 @@ namespace IdentityServer
                 {
                     Scopes = { "four-seasons-api" },
                     UserClaims = { "role", "given_name", "email" }
-                }
+                },
+                // MCP clients name the address of the server as "resource" (RFC 8707); it becomes the audience
+                AssistantResource("https://4seasons.modmoto.dev/mcp"),
+                AssistantResource("https://test.4seasons.modmoto.dev/mcp"),
+                AssistantResource("http://localhost:5100/mcp")
             };
+
+        private static ApiResource AssistantResource(string url) => new(url, "FourSeasons for AI assistants")
+        {
+            Scopes = { "four-seasons-mcp" },
+            UserClaims = { "role", "given_name" }
+        };
 
         public static IEnumerable<Client> Clients =>
             new Client[]
@@ -215,6 +227,40 @@ namespace IdentityServer
                         "discord",
                         "roles",
                         "four-seasons-api"
+                    }
+                },
+
+                // AI assistant (Claude connector) working on a user's gardens through the MCP server of FourSeasons:
+                // public client with PKCE; the user signs in here and agrees, the assistant never sees credentials
+                new Client
+                {
+                    ClientId = "four-seasons-ai",
+                    ClientName = "Claude (FourSeasons)",
+                    RequireClientSecret = false,
+                    RequirePkce = true,
+                    RequireConsent = true,
+
+                    AllowedGrantTypes = GrantTypes.Code,
+
+                    AllowOfflineAccess = true,
+                    RefreshTokenUsage = TokenUsage.ReUse,
+                    RefreshTokenExpiration = TokenExpiration.Sliding,
+                    SlidingRefreshTokenLifetime = 7776000, // 90 days without use end the access
+                    AbsoluteRefreshTokenLifetime = 34560000, // 400 days
+                    UpdateAccessTokenClaimsOnRefresh = true,
+
+                    RedirectUris =
+                    {
+                        "https://claude.ai/api/mcp/auth_callback",
+                        "https://claude.com/api/mcp/auth_callback"
+                    },
+
+                    AllowedScopes = new List<string>
+                    {
+                        IdentityServerConstants.StandardScopes.OpenId,
+                        IdentityServerConstants.StandardScopes.Profile,
+                        IdentityServerConstants.StandardScopes.OfflineAccess,
+                        "four-seasons-mcp"
                     }
                 }
             };
