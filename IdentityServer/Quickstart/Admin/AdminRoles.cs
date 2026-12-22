@@ -14,6 +14,7 @@ namespace IdentityServer.Quickstart.Admin
         public const string IdentityProvider = "admin-identity-provider";
         public const string FadingFlame = "admin-fading-flame";
         public const string ProPair = "admin-pro-pair";
+        public const string BlindPick = "admin-blindpick";
         public const string WhatsForDinner = "admin-whats-for-dinner";
         public const string WhatsForDinnerPremium = "premium-whats-for-dinner";
         public const string FourSeasons = "admin-four-seasons";
@@ -25,6 +26,7 @@ namespace IdentityServer.Quickstart.Admin
             { IdentityProvider, "Admin Identity Provider" },
             { FadingFlame, "Admin Fading Flame" },
             { ProPair, "Admin ProPair" },
+            { BlindPick, "Admin BlindPick" },
             { WhatsForDinner, "Admin WhatsForDinner" },
             { WhatsForDinnerPremium, "Premium WhatsForDinner" },
             { FourSeasons, "Admin FourSeasons" },
