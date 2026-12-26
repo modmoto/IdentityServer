@@ -1,0 +1,19 @@
+@model IdentityServer.Quickstart.Home.Operator
+
+<div class="container legal-page">
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <h1 class="h4">Imprint</h1>
+            <p>Information according to Section 5 DDG and Section 18(1) MStV</p>
+            <address>
+                @Model.Name<br>
+                @Model.Street<br>
+                @Model.City
+            </address>
+            <p>
+                Phone: <a href="tel:@Model.Phone">@Model.Phone</a><br>
+                Email: <a href="mailto:@Model.Email">@Model.Email</a>
+            </p>
+        </div>
+    </div>
+</div>

@@ -47,7 +47,7 @@ namespace IdentityServer.Quickstart.Account
         /// initiate roundtrip to external authentication provider
         /// </summary>
         [HttpGet]
-        public IActionResult Challenge(string scheme, string returnUrl)
+        public IActionResult Challenge(string scheme, string returnUrl, bool rememberMe)
         {
             if (string.IsNullOrEmpty(returnUrl)) returnUrl = "~/";
 
@@ -66,6 +66,7 @@ namespace IdentityServer.Quickstart.Account
                 {
                     { "returnUrl", returnUrl },
                     { "scheme", scheme },
+                    { "rememberMe", rememberMe.ToString() },
                 }
             };
 
@@ -143,12 +144,9 @@ namespace IdentityServer.Quickstart.Account
                 AdditionalClaims = { new Claim(_userManager.Options.ClaimsIdentity.SecurityStampClaimType, securityStamp) },
             };
 
-            var localSignInProps = new AuthenticationProperties
-            {
-                IsPersistent = true,
-                AllowRefresh = true,
-                ExpiresUtc = DateTimeOffset.UtcNow.AddYears(10),
-            };
+            var rememberMe = result.Properties.Items.TryGetValue("rememberMe", out var remember) && bool.Parse(remember);
+            SignInDuration.Mark(isuser, rememberMe);
+            var localSignInProps = SignInDuration.Properties(rememberMe);
             ProcessLoginCallback(result, localSignInProps);
 
             await HttpContext.SignInAsync(isuser, localSignInProps);

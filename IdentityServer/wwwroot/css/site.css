@@ -111,3 +111,7 @@
 .grants-page .card label {
   font-weight: bold;
 }
+
+.legal-page {
+  max-width: 44em !important;
+}

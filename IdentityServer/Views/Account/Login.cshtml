@@ -22,6 +22,10 @@
                             <label asp-for="Password"></label>
                             <input type="password" class="form-control" placeholder="Password" asp-for="Password" autocomplete="off">
                         </div>
+                        <div class="form-group form-check">
+                            <input type="checkbox" class="form-check-input" asp-for="RememberMe">
+                            <label class="form-check-label" asp-for="RememberMe">Stay signed in on this device</label>
+                        </div>
                         <button class="btn btn-primary btn-block" name="button" value="login">Login</button>
                         <div class="d-flex justify-content-between mt-2">
                             <button class="btn btn-link btn-sm px-0" name="button" value="register">Register</button>
@@ -47,7 +51,8 @@
                            asp-controller="External"
                            asp-action="Challenge"
                            asp-route-scheme="@provider.AuthenticationScheme"
-                           asp-route-returnUrl="@Model.ReturnUrl">
+                           asp-route-returnUrl="@Model.ReturnUrl"
+                           data-external-sign-in>
                             @if (provider.AuthenticationScheme == "Google")
                             {
                                 <svg class="google-icon" viewBox="0 0 48 48" aria-hidden="true">
@@ -83,3 +88,8 @@
         </div>
     }
 </div>
+
+@section scripts
+{
+    <script src="~/js/remember-me.js" asp-append-version="true"></script>
+}

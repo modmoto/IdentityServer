@@ -1,0 +1,78 @@
+@model IdentityServer.Quickstart.Home.Operator
+
+<div class="container legal-page">
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <h1 class="h4">Privacy policy</h1>
+            <p>As of 26 December 2026</p>
+
+            <h2 class="h6 mt-4">Controller</h2>
+            <address>
+                @Model.Name<br>
+                @Model.Street<br>
+                @Model.City
+            </address>
+            <p>
+                Phone: <a href="tel:@Model.Phone">@Model.Phone</a><br>
+                Email: <a href="mailto:@Model.Email">@Model.Email</a>
+            </p>
+            <h2 class="h6 mt-4">In short</h2>
+            <ul>
+                <li>There is no tracking, no analytics and no advertising.</li>
+                <li>This service signs you in to the apps on modmoto.dev and to Fading Flame.</li>
+                <li>An app receives your data only when you sign in to it.</li>
+            </ul>
+            <h2 class="h6 mt-4">Opening the site</h2>
+            <p>Your browser sends your IP address, the time and details about the browser. The server needs them to deliver the site. It keeps no access log. If an error occurs, it may log the IP address so that the cause can be found.</p>
+            <p>Legal basis: Art. 6(1)(f) GDPR. The legitimate interest is secure operation.</p>
+            <h2 class="h6 mt-4">Hosting</h2>
+            <p>The site runs on a server of Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Germany. The server is located in Finland. Hetzner processes the data on our behalf.</p>
+            <h2 class="h6 mt-4">Your account</h2>
+            <p>We store:</p>
+            <ul>
+                <li>your name and your email address</li>
+                <li>a hash of your password, if you set one</li>
+                <li>roles that give you access to apps</li>
+                <li>sign-ins and permissions of the apps you use</li>
+            </ul>
+            <p>An app receives your user id, name, email address, roles and, if stored, your Discord id and name.</p>
+            <p>Legal basis: Art. 6(1)(b) GDPR (the service you asked for).</p>
+            <h2 class="h6 mt-4">Sign in with Google or Discord</h2>
+            <p>If you choose this, the provider learns that you sign in here. It sends us your user id, your name and your email address. For Discord we also store your Discord name.</p>
+            <p>Legal basis: Art. 6(1)(b) GDPR (the service you asked for).</p>
+            <h2 class="h6 mt-4">Captcha</h2>
+            <p>Cloudflare Turnstile protects registration and “Forgot Password” from bots. It processes your IP address and details about your browser. The other pages do not load it.</p>
+            <p>Legal basis: Art. 6(1)(f) GDPR. The legitimate interest is protection from abuse.</p>
+            <h2 class="h6 mt-4">Emails</h2>
+            <p>We send emails to confirm your address and to reset your password. STRATO GmbH delivers them. The operator receives a copy of the confirmation email.</p>
+            <p>Legal basis: Art. 6(1)(b) GDPR (the service you asked for).</p>
+            <h2 class="h6 mt-4">Cookies and browser storage</h2>
+            <p>This service sets cookies:</p>
+            <ul>
+                <li>your sign-in: until you sign out if you ticked “Stay signed in”, otherwise until you close the browser</li>
+                <li>short-lived cookies that protect the sign-in and forms</li>
+            </ul>
+            <p>Cloudflare Turnstile may store data in your browser on the two pages named above.</p>
+            <p>This storage is needed for the functions you use (Section 25(2) no. 2 TDDDG). That is why there is no cookie banner. You can delete it in your browser at any time.</p>
+            <h2 class="h6 mt-4">Transfers outside the EU</h2>
+            <p>Google, Discord and Cloudflare may process data in the USA. This concerns you only if you use the functions named above.</p>
+            <h2 class="h6 mt-4">How long data is kept</h2>
+            <ul>
+                <li>Accounts: until you ask us to delete them. Send an email for that.</li>
+                <li>Accounts with an unconfirmed address: they are deleted after about 7 days.</li>
+                <li>Backups: they are overwritten after 7 days.</li>
+            </ul>
+            <h2 class="h6 mt-4">Your rights</h2>
+            <p>You have the right to:</p>
+            <ul>
+                <li>access (Art. 15 GDPR)</li>
+                <li>rectification (Art. 16 GDPR)</li>
+                <li>erasure (Art. 17 GDPR)</li>
+                <li>restriction of processing (Art. 18 GDPR)</li>
+                <li>data portability (Art. 20 GDPR)</li>
+                <li>object to processing based on legitimate interest (Art. 21 GDPR)</li>
+            </ul>
+            <p>Send an email to the address above. You can also complain to a supervisory authority. The one in charge is the data protection commissioner of Baden-Württemberg (Landesbeauftragter für den Datenschutz und die Informationsfreiheit).</p>
+        </div>
+    </div>
+</div>

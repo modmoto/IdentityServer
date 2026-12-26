@@ -1,5 +1,6 @@
 using System;
 using Duende.IdentityServer;
+using Duende.IdentityServer.Services;
 using IdentityServer.Grants;
 using IdentityServer.Quickstart.Account;
 using IdentityServer.Quickstart.Admin;
@@ -82,6 +83,7 @@ namespace IdentityServer
                 .AddPersistedGrantStore<MongoPersistedGrantStore>()
                 .AddAspNetIdentity<MongoUser>()
                 .AddRedirectUriValidator<AiAssistantRedirectUriValidator>();
+            services.AddTransient<IClaimsService, SignInDurationClaimsService>();
 
             // admin UI under /admin, signed in with the normal login cookie
             services.AddAuthorization(options => options.AddPolicy(IdentityProviderAdminPolicy.Name, policy => policy

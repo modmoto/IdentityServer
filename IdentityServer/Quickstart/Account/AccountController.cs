@@ -418,13 +418,6 @@ namespace IdentityServer.Quickstart.Account
         {
             await _events.RaiseAsync(new UserLoginSuccessEvent(user.UserName, user.Id.ToString(), user.UserName, clientId: context?.Client.ClientId), HttpContext.RequestAborted);
 
-            var props = new AuthenticationProperties
-            {
-                IsPersistent = true,
-                AllowRefresh = true,
-                ExpiresUtc = DateTimeOffset.UtcNow.AddYears(10)
-            };
-
             // without the security stamp ASP.NET Identity rejects the cookie when it revalidates it (every 30 minutes)
             var securityStamp = await _userManager.GetSecurityStampAsync(user);
             var isuser = new IdentityServerUser(user.Id.ToString())
@@ -433,7 +426,9 @@ namespace IdentityServer.Quickstart.Account
                 AdditionalClaims = { new Claim(_userManager.Options.ClaimsIdentity.SecurityStampClaimType, securityStamp) },
             };
 
-            await HttpContext.SignInAsync(isuser, props);
+            SignInDuration.Mark(isuser, model.RememberMe);
+
+            await HttpContext.SignInAsync(isuser, SignInDuration.Properties(model.RememberMe));
 
             if (context != null)
             {

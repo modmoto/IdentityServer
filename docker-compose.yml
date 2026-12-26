@@ -18,6 +18,12 @@ services:
       - DISCORD_CLIENT_SECRET=${DISCORD_CLIENT_SECRET}
       - TURNSTILE_SITE_KEY=${TURNSTILE_SITE_KEY}
       - TURNSTILE_SECRET_KEY=${TURNSTILE_SECRET_KEY}
+      # who runs the site, shown on the imprint and privacy page
+      - OPERATOR_NAME=${OPERATOR_NAME:-}
+      - OPERATOR_STREET=${OPERATOR_STREET:-}
+      - OPERATOR_CITY=${OPERATOR_CITY:-}
+      - OPERATOR_PHONE=${OPERATOR_PHONE:-}
+      - OPERATOR_EMAIL=${OPERATOR_EMAIL:-}
       - ASPNETCORE_HTTP_PORTS=80
     volumes:
       - identity-server-keys:/app/keys
