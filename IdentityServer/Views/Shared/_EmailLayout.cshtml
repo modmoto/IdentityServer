@@ -1,31 +1,62 @@
+@model IdentityServer.Quickstart.Mail.MailModelBase
 @{
-  const string font = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+  var brand = Model.Brand;
+  var style = brand.Mail;
+  var scheme = brand.IsDark ? "dark" : "light";
 }
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <meta name="supported-color-schemes" content="light">
-  <title>modmoto identity</title>
+  <meta name="color-scheme" content="@scheme">
+  <meta name="supported-color-schemes" content="@scheme">
+  <title>@brand.Name</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f8f9fa;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f8f9fa;">
+<body style="margin: 0; padding: 0; background-color: @style.Background;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="@style.Background" style="background-color: @style.Background;">
   <tr>
     <td align="center" style="padding: 32px 16px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 560px;">
+        @if (brand.HasBanner)
+        {
+          <tr>
+            <td style="padding: 0 0 16px;">
+              <img src="cid:brand-logo" alt="@brand.Name" width="540" style="display: block; width: 100%; height: auto; border-radius: 12px;">
+            </td>
+          </tr>
+        }
+        else if (!brand.IsDefault)
+        {
+          <tr>
+            <td align="center" style="padding: 0 0 20px; font-family: @style.HeadingFont; font-size: 20px; line-height: 28px; font-weight: 700; color: @style.Text;">
+              <img src="cid:brand-logo" alt="" width="56" height="56" style="display: block; margin: 0 auto 8px; border-radius: 12px;">
+              @brand.Name
+            </td>
+          </tr>
+        }
         <tr>
-        </tr>
-        <tr>
-          <td style="background-color: #ffffff; border: 1px solid #e9ecef; border-radius: 8px; padding: 32px; font-family: @font; font-size: 15px; line-height: 24px; color: #212529;">
+          <td bgcolor="@style.Card" style="background-color: @style.Card; border: 1px solid @style.Line; border-radius: @(style.Radius)px; padding: 32px; font-family: @style.Font; font-size: 15px; line-height: 24px; color: @style.Text;">
             @RenderBody()
           </td>
         </tr>
         <tr>
-          <td align="center" style="padding: 24px 16px 0; font-family: @font; font-size: 12px; line-height: 18px; color: #6c757d;">
+          <td align="center" style="padding: 24px 16px 0; font-family: @style.Font; font-size: 12px; line-height: 18px; color: @style.Muted;">
             If you did not request this email, you can safely ignore it.<br>
-            Questions? <a href="mailto:simonheiss87@gmail.com" style="color: #6c757d;">Contact us</a> &middot; &copy; modmoto.dev
+            @if (brand.HasBanner)
+            {
+              <a href="@brand.Website" style="color: @style.Muted;">fading-flame.com</a> <text>&middot;</text>
+              <a href="https://discord.gg/SCBEyXuWeP" style="color: @style.Muted;">Discord</a> <text>&middot;</text>
+              <a href="mailto:simonheiss87@gmail.com" style="color: @style.Muted;">Contact us</a>
+            }
+            else
+            {
+              @if (!brand.IsDefault)
+              {
+                <a href="@brand.Website" style="color: @style.Muted;">@brand.Name</a> <text>&middot;</text>
+              }
+              <text> Questions?</text> <a href="mailto:simonheiss87@gmail.com" style="color: @style.Muted;">Contact us</a> <text>&middot; &copy; modmoto.dev</text>
+            }
           </td>
         </tr>
       </table>

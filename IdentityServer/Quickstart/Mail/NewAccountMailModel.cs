@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using IdentityServer.Quickstart.Branding;
 
 namespace IdentityServer.Quickstart.Mail
 {
@@ -7,7 +8,8 @@ namespace IdentityServer.Quickstart.Mail
         public string Name { get; }
         public string VerifyLink { get; }
 
-        public NewAccountMail(string name, string newAccountToken, string returnUrl, string email) : base("Confirm registration")
+        public NewAccountMail(string name, string newAccountToken, string returnUrl, string email, Brand brand)
+            : base(brand.IsDefault ? "Confirm registration" : $"Confirm your {brand.Name} account", brand)
         {
             Name = name;
             var codeEncoded = Encode(newAccountToken);

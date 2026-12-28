@@ -13,6 +13,7 @@ using Duende.IdentityServer.Models;
 using Duende.IdentityServer.Services;
 using Duende.IdentityServer.Stores;
 using Duende.IdentityModel;
+using IdentityServer.Quickstart.Branding;
 using IdentityServer.Quickstart.Captcha;
 using IdentityServer.Quickstart.Mail;
 using Microsoft.AspNetCore.Authentication;
@@ -39,6 +40,7 @@ namespace IdentityServer.Quickstart.Account
         private readonly IIdentityProviderStore _identityProviderStore;
         private readonly IEventService _events;
         private readonly TurnstileVerifier _turnstile;
+        private readonly BrandResolver _brands;
 
         private const string CaptchaErrorMessage = "Please complete the captcha and try again.";
 
@@ -52,8 +54,10 @@ namespace IdentityServer.Quickstart.Account
             UserManager<MongoUser> userManager,
             ILookupNormalizer lookupNormalizer,
             IMailService mailService,
-            TurnstileVerifier turnstile)
+            TurnstileVerifier turnstile,
+            BrandResolver brands)
         {
+            _brands = brands;
             _turnstile = turnstile;
             _interaction = interaction;
             _clientStore = clientStore;
@@ -118,7 +122,7 @@ namespace IdentityServer.Quickstart.Account
                         {
                             var client = (await _interaction.GetAuthorizationContextAsync(returnUrlDecoded, HttpContext.RequestAborted))?.Client;
                             var name = (await _userManager.GetClaimsAsync(user)).FirstOrDefault(c => c.Type == JwtClaimTypes.GivenName)?.Value;
-                            _mailService.NotifyNewUser(user.Email, name, "E-Mail und Passwort", client?.ClientName ?? "unbekannt");
+                            _mailService.NotifyNewUser(user.Email, name, "E-Mail und Passwort", client?.ClientName ?? client?.ClientId ?? "unbekannt");
                         }
 
                         model.ConfirmedMail = true;
@@ -161,6 +165,7 @@ namespace IdentityServer.Quickstart.Account
         {
             var codeDecoded = Decode(resetToken);
             var returnUrlDecoded = Decode(returnUrl);
+            ViewData["Email"] = Decode(email);
 
             var model = new ResetPasswordInputModel
             {
@@ -178,6 +183,7 @@ namespace IdentityServer.Quickstart.Account
         {
             var returnUrl = Decode(model.ReturnUrl);
             var context = await _interaction.GetAuthorizationContextAsync(returnUrl, HttpContext.RequestAborted);
+            ViewData["Email"] = Decode(model.Email);
 
             if (model.NewPassword != model.RepeatPassword)
             {
@@ -238,7 +244,8 @@ namespace IdentityServer.Quickstart.Account
             if (user != null)
             {
                 var newPwToken = await _userManager.GeneratePasswordResetTokenAsync(user);
-                var state = await _mailService.SendMail(model.Email, new ResetPasswordMailModel(newPwToken, model.ReturnUrl, model.Email));
+                var state = await _mailService.SendMail(model.Email, new ResetPasswordMailModel(newPwToken, model.ReturnUrl, model.Email,
+                    await _brands.ForReturnUrl(model.ReturnUrl, HttpContext.RequestAborted)));
                 newModel.EmailSent = state;
                 return View(newModel);
             }
@@ -615,7 +622,8 @@ namespace IdentityServer.Quickstart.Account
             var newEmailToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
 
             // always mail the stored address: another spelling can find the same account (e.g. "ſ" matches "s")
-            var result = await _mailService.SendMail(user.Email, new NewAccountMail(model.Name, newEmailToken, model.ReturnUrl, user.Email));
+            var result = await _mailService.SendMail(user.Email, new NewAccountMail(model.Name, newEmailToken, model.ReturnUrl, user.Email,
+                await _brands.ForReturnUrl(model.ReturnUrl, HttpContext.RequestAborted)));
             var confirmViewModel = new ConfirmViewModel()
             {
                 Email = model.Email,

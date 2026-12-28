@@ -2,15 +2,32 @@
 
 @{
   Layout = "_EmailLayout";
+  var style = Model.Brand.Mail;
 }
 
-<h1 style="margin: 0 0 16px; font-size: 20px; line-height: 28px; font-weight: 600; color: #212529;">Confirm your email address</h1>
+<h1 style="margin: 0 0 16px; font-size: 20px; line-height: 28px; font-weight: 600; font-family: @style.HeadingFont; color: @style.Text;">Confirm your email address</h1>
 <p style="margin: 0 0 12px;">Hi @Model.Name,</p>
 <p style="margin: 0;">
-  thanks for signing up! Please confirm your email address to activate your account.
-  You can use it to sign in to all services provided by modmoto.
+  @if (Model.Brand.HasBanner)
+  {
+    <text>welcome to the Fading Flame league! Please confirm your email address to complete your registration.</text>
+  }
+  else if (Model.Brand.IsDefault)
+  {
+    <text>thanks for signing up! Please confirm your email address to activate your account.
+    You can use it to sign in to all services provided by modmoto.</text>
+  }
+  else
+  {
+    <text>thanks for signing up for @Model.Brand.Name! Please confirm your email address to activate your account.</text>
+  }
 </p>
 
-<partial name="_EmailButton" model='("Confirm email", Model.VerifyLink)' />
+<partial name="_EmailButton" model='("Confirm email", Model.VerifyLink, Model.Brand.Mail)' />
 
-<p style="margin: 16px 0 0; font-size: 13px; line-height: 20px; color: #6c757d;">The link is valid for 24 hours.</p>
+<p style="margin: 16px 0 0; font-size: 13px; line-height: 20px; color: @style.Muted;">The link is valid for 24 hours.</p>
+
+@if (Model.Brand.HasBanner)
+{
+  <p style="margin: 16px 0 0;">See you on the battlefield =)</p>
+}

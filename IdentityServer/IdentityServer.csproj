@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
@@ -21,12 +21,7 @@
   </ItemGroup>
   
   <ItemGroup>
-    <None Remove="Views\Emails\logo_ligismall.jpg" />
-    <Content Include="Views\Emails\logo_ligismall.jpg">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
-    <None Remove="Views\Emails\modmoto-identity.png" />
-    <Content Include="Views\Emails\modmoto-identity.png">
+    <Content Include="Views\Emails\brands\*">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

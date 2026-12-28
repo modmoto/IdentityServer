@@ -1,3 +1,7 @@
+@inject IdentityServer.Quickstart.Branding.BrandResolver Brands
+@{
+    var brand = await Brands.ForRequest(Context, ViewData["ReturnUrl"] as string);
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,18 +9,41 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no" />
 
-    <title>modmoto identity</title>
+    <title>@(brand.IsDefault ? "modmoto identity" : brand.Name)</title>
 
-    <link rel="icon" type="image/svg+xml" href="~/img/modmoto-identity.svg" />
+    @if (!brand.HasBanner)
+    {
+        <link rel="icon" type="image/svg+xml" href="@Url.Content("~" + brand.Icon)" />
+    }
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap4-glyphicons/css/bootstrap-glyphicons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/brands.css" asp-append-version="true" />
 </head>
-<body class="bg-light">
+<body class="bg-light brand brand-@brand.Key">
+    @if (!brand.IsDefault && !brand.HasBanner)
+    {
+        <header class="brand-bar">
+            <a href="@brand.Website">
+                <img src="@Url.Content("~" + brand.Icon)" alt="" width="32" height="32" />
+                <span>@brand.Name</span>
+            </a>
+        </header>
+    }
+    else if (brand.HasBanner)
+    {
+        <header class="brand-bar"><a href="@brand.Website"><span>@brand.Name</span></a></header>
+    }
     <div class="container body-container">
+        @if (brand.HasBanner)
+        {
+            <div class="login-container container mb-3">
+                <img class="brand-banner" src="@Url.Content("~" + brand.Icon)" alt="@brand.Name" />
+            </div>
+        }
         @RenderBody()
 
-        <p class="text-center text-muted small mt-4 mb-0">&copy; modmoto.dev</p>
+        <p class="text-center text-muted small mt-4 mb-0">@(brand.IsDefault ? "© modmoto.dev" : brand.Name + " · © modmoto.dev")</p>
         <p class="text-center small mb-0">
             <a class="text-muted" href="~/imprint">Imprint</a>
             <a class="text-muted ml-3" href="~/privacy">Privacy</a>

@@ -1,9 +1,10 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using AspNetCore.Identity.Mongo.Model;
 using IdentityServer.Quickstart.Account;
+using IdentityServer.Quickstart.Branding;
 using MailKit;
 using MailKit.Net.Smtp;
 using Microsoft.Extensions.Logging;
@@ -112,9 +113,9 @@ namespace IdentityServer.Quickstart.Mail
             });
         }
 
-        private static async Task Send(MimeMessage mailMessage)
+        private static async Task Send(MimeMessage mailMessage, string sender = "Fading Flame")
         {
-            mailMessage.From.Add(new MailboxAddress("Fading Flame", "info@fading-flame.com"));
+            mailMessage.From.Add(new MailboxAddress(sender, "info@fading-flame.com"));
             // MailKit 4.4+ sends REQUIRETLS (RFC 8689) by default. Strato accepts the mail,
             // then silently drops it. Opting out with this header makes Strato deliver it.
             mailMessage.Headers.Add("TLS-Required", "No");
@@ -132,6 +133,14 @@ namespace IdentityServer.Quickstart.Mail
             var mailMessage = new MimeMessage();
             var bodyBuilder = new BodyBuilder();
             
+            // the layouts show the app's logo as "cid:brand-logo"
+            var brand = mailBody.Brand;
+            if (brand.MailImage != null)
+            {
+                var image = await bodyBuilder.LinkedResources.AddAsync(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, brand.MailImage));
+                image.ContentId = "brand-logo";
+            }
+
             var emailText = await _emailEngine.RenderViewToStringAsync(emailPath, mailBody);
 
             if (_isTestMode)
@@ -152,7 +161,7 @@ namespace IdentityServer.Quickstart.Mail
             bodyBuilder.HtmlBody = emailText;
             
             mailMessage.Body = bodyBuilder.ToMessageBody();
-            await Send(mailMessage);
+            await Send(mailMessage, brand.IsDefault ? Brand.FadingFlame.Name : brand.Name);
 
             return MailState.Sent;
         }

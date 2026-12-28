@@ -1,12 +1,14 @@
 using System.Text;
+using IdentityServer.Quickstart.Branding;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace IdentityServer.Quickstart.Mail
 {
     public class MailModelBase
     {
-        public MailModelBase(string subject)
+        public MailModelBase(string subject, Brand brand)
         {
+            Brand = brand;
             Subject = subject;
         }
 
@@ -19,5 +21,6 @@ namespace IdentityServer.Quickstart.Mail
         }
 
         public string Subject { get; }
+        public Brand Brand { get; }
     }
 }

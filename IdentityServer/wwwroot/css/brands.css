@@ -1,0 +1,67 @@
+/* One look per app. The CSP forbids inline styles, so everything lives here. */
+@font-face { font-family: Inter; src: url("../fonts/Inter.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Nunito; src: url("../fonts/Nunito.ttf") format("truetype"); font-weight: 200 1000; font-display: swap; }
+
+.brand-fading-flame {
+    --bg: #f7f7f7; --card: #fff; --ink: #212529; --muted: #6c757d; --line: #d6d5d5;
+    --accent: #0d6efd; --accent-dark: #0b5ed7; --accent-text: #fff; --link: #0366d6; --radius: .375rem;
+    --font: "Helvetica Neue", Helvetica, Arial, sans-serif; --heading: var(--font);
+    --bar: linear-gradient(90deg, rgb(5, 39, 103) 40%, #8d9036); --bar-text: #fff;
+}
+.brand-whats-for-dinner {
+    --bg: #f7f8f5; --card: #fff; --ink: #231a29; --muted: #6b6272; --line: #e4e5df;
+    --accent: #c8184f; --accent-dark: #a50f3e; --accent-text: #fff; --link: #c8184f; --radius: 1rem;
+    --font: Inter, system-ui, sans-serif; --heading: Nunito, system-ui, sans-serif;
+    --bar: #fff; --bar-text: #231a29;
+}
+.brand-four-seasons {
+    --bg: #f5f0e2; --card: #fffcf4; --ink: #2c3527; --muted: #74795f; --line: #e3dac0;
+    --accent: #4d7c3a; --accent-dark: #2e4a32; --accent-text: #fff; --link: #4d7c3a; --radius: 14px;
+    --font: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+    --heading: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --bar: linear-gradient(120deg, #2e4a32, #3f6b39); --bar-text: #fdf6e0;
+}
+.brand-blindpick {
+    --bg: #04070d; --card: #0a1424; --ink: #dff6ff; --muted: #7f9bb3; --line: rgba(56, 232, 255, .28);
+    --accent: #38e8ff; --accent-dark: #3d7bff; --accent-text: #04070d; --link: #38e8ff; --radius: .375rem;
+    --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif; --heading: var(--font);
+    --bar: transparent; --bar-text: #dff6ff;
+    color-scheme: dark;
+}
+.brand-pro-pair {
+    --bg: #f6f7f9; --card: #fff; --ink: #1d2330; --muted: #6b7385; --line: #dde1e8;
+    --accent: #2b5fd9; --accent-dark: #224cae; --accent-text: #fff; --link: #2b5fd9; --radius: 10px;
+    --font: system-ui, -apple-system, "Segoe UI", sans-serif; --heading: var(--font);
+    --bar: #1d2330; --bar-text: #fff;
+}
+
+body.brand:not(.brand-modmoto) { background: var(--bg) !important; color: var(--ink); font-family: var(--font); min-height: 100vh; }
+body.brand-blindpick {
+    background:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(61, 123, 255, .28), transparent 70%),
+        linear-gradient(rgba(56, 232, 255, .04) 1px, transparent 1px) 0 0 / 40px 40px,
+        linear-gradient(90deg, rgba(56, 232, 255, .04) 1px, transparent 1px) 0 0 / 40px 40px,
+        var(--bg) !important;
+}
+
+.brand-bar { background: var(--bar); padding: .75rem 1rem; border-bottom: 1px solid var(--line); }
+.brand-bar a { display: flex; align-items: center; justify-content: center; gap: .5rem; color: var(--bar-text); font-family: var(--heading); font-weight: 800; font-size: 1.25rem; }
+.brand-bar a:hover { color: var(--bar-text); text-decoration: none; }
+.brand-blindpick .brand-bar a { text-transform: uppercase; letter-spacing: .32em; font-size: .9rem; font-weight: 700; }
+.brand-banner { display: block; width: 100%; height: auto; border-radius: .75rem; }
+.brand:not(.brand-modmoto) .body-container { margin-top: 1.5rem; }
+
+.brand:not(.brand-modmoto) h1 { font-family: var(--heading); font-weight: 700; }
+.brand:not(.brand-modmoto) .card { background: var(--card); border: 1px solid var(--line) !important; border-radius: var(--radius); }
+.brand:not(.brand-modmoto) .text-muted { color: var(--muted) !important; }
+.brand:not(.brand-modmoto) a:not(.btn):not(.btn-google):not(.text-muted):not(.brand-bar a),
+.brand:not(.brand-modmoto) .btn-link { color: var(--link); }
+.brand:not(.brand-modmoto) hr { border-color: var(--line); }
+.brand:not(.brand-modmoto) .form-control { background: var(--card); color: var(--ink); border-color: var(--line); border-radius: var(--radius); }
+.brand:not(.brand-modmoto) .form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--accent) 25%, transparent); }
+.brand:not(.brand-modmoto) .btn { border-radius: var(--radius); }
+.brand:not(.brand-modmoto) .btn-primary,
+.brand:not(.brand-modmoto) .btn-primary:active { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--accent-text) !important; font-weight: 600; }
+.brand:not(.brand-modmoto) .btn-primary:hover { background: var(--accent-dark) !important; border-color: var(--accent-dark) !important; }
+.brand:not(.brand-modmoto) .form-check-input { accent-color: var(--accent); }
+.brand:not(.brand-modmoto) .spinner-border { color: var(--accent) !important; }

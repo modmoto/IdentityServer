@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using IdentityServer.Quickstart.Branding;
 
 namespace IdentityServer.Quickstart.Mail
 {
@@ -6,7 +7,8 @@ namespace IdentityServer.Quickstart.Mail
     {
         public string ResetPasswordLink { get; }
 
-        public ResetPasswordMailModel(string resetCode, string returnUrl, string mail) : base("Reset password")
+        public ResetPasswordMailModel(string resetCode, string returnUrl, string mail, Brand brand)
+            : base(brand.IsDefault ? "Reset password" : $"Reset your {brand.Name} password", brand)
         {
             var codeEncoded = Encode(resetCode);
             var returnUrlEncoded = Encode(returnUrl);

@@ -73,6 +73,7 @@ namespace IdentityServer
                 new Client
                 {
                     ClientId = "fading-flame",
+                    ClientName = "Fading Flame",
                     ClientSecrets = { new Secret(Environment.GetEnvironmentVariable("FADING_FLAME_SECRET").Sha256()) },
 
                     AllowedGrantTypes = GrantTypes.Code,

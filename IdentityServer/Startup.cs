@@ -4,6 +4,7 @@ using Duende.IdentityServer.Services;
 using IdentityServer.Grants;
 using IdentityServer.Quickstart.Account;
 using IdentityServer.Quickstart.Admin;
+using IdentityServer.Quickstart.Branding;
 using IdentityServer.Quickstart.Captcha;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
@@ -36,6 +37,7 @@ namespace IdentityServer
         {
             services.AddTransient<IMailService, MailService>();
             services.AddTransient<IMailRenderer, MailRenderer>();
+            services.AddTransient<BrandResolver>();
             services.AddControllersWithViews();
 
             // captcha on the forms that send mails, so bots can't make us mail strangers
