@@ -109,9 +109,18 @@ namespace IdentityServer.Quickstart.Account
             
                 if (user != null)
                 {
+                    // the link can be opened twice: only the first confirmation is a new user
+                    var isNew = !user.EmailConfirmed;
                     var result = await _userManager.ConfirmEmailAsync(user, codeDecoded);
                     if (result.Succeeded)
                     {
+                        if (isNew)
+                        {
+                            var client = (await _interaction.GetAuthorizationContextAsync(returnUrlDecoded, HttpContext.RequestAborted))?.Client;
+                            var name = (await _userManager.GetClaimsAsync(user)).FirstOrDefault(c => c.Type == JwtClaimTypes.GivenName)?.Value;
+                            _mailService.NotifyNewUser(user.Email, name, "E-Mail und Passwort", client?.ClientName ?? "unbekannt");
+                        }
+
                         model.ConfirmedMail = true;
                         model.NeedsPassword = !await _userManager.HasPasswordAsync(user);
                     }

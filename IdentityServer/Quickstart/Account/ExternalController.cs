@@ -9,6 +9,7 @@ using Duende.IdentityServer;
 using Duende.IdentityServer.Events;
 using Duende.IdentityServer.Services;
 using Duende.IdentityServer.Stores;
+using IdentityServer.Quickstart.Mail;
 using Duende.IdentityModel;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -28,19 +29,22 @@ namespace IdentityServer.Quickstart.Account
         private readonly IClientStore _clientStore;
         private readonly ILogger<ExternalController> _logger;
         private readonly IEventService _events;
+        private readonly IMailService _mailService;
 
         public ExternalController(
             UserManager<MongoUser> userManager,
             IIdentityServerInteractionService interaction,
             IClientStore clientStore,
             IEventService events,
-            ILogger<ExternalController> logger)
+            ILogger<ExternalController> logger,
+            IMailService mailService)
         {
             _userManager = userManager;
             _interaction = interaction;
             _clientStore = clientStore;
             _logger = logger;
             _events = events;
+            _mailService = mailService;
         }
 
         /// <summary>
@@ -117,7 +121,7 @@ namespace IdentityServer.Quickstart.Account
                 return View("ExternalError", "Your account does not have a verified email address, so we cannot sign you in with it.");
             }
 
-            var user = await FindOrCreateUser(provider, providerUserId, email, name);
+            var (user, isNew) = await FindOrCreateUser(provider, providerUserId, email, name);
 
             if (provider == "Discord")
             {
@@ -161,6 +165,11 @@ namespace IdentityServer.Quickstart.Account
             var context = await _interaction.GetAuthorizationContextAsync(returnUrl, HttpContext.RequestAborted);
             await _events.RaiseAsync(new UserLoginSuccessEvent(provider, providerUserId, user.Id.ToString(), user.UserName, true, context?.Client.ClientId), HttpContext.RequestAborted);
 
+            if (isNew)
+            {
+                _mailService.NotifyNewUser(email, name, provider, context?.Client.ClientName ?? "unbekannt");
+            }
+
             if (context != null && context.IsNativeClient())
             {
                 // The client is native, so this change in how to
@@ -192,15 +201,16 @@ namespace IdentityServer.Quickstart.Account
             }
         }
 
-        private async Task<MongoUser> FindOrCreateUser(string provider, string providerUserId, string email, string name)
+        private async Task<(MongoUser User, bool IsNew)> FindOrCreateUser(string provider, string providerUserId, string email, string name)
         {
             var user = await _userManager.FindByLoginAsync(provider, providerUserId);
             if (user != null)
             {
-                return user;
+                return (user, false);
             }
 
             user = await _userManager.FindByEmailAsync(email);
+            var isNew = user is not { EmailConfirmed: true };
             if (user != null && !user.EmailConfirmed)
             {
                 // The local account never confirmed its email, but the provider just proved that this person owns
@@ -241,7 +251,7 @@ namespace IdentityServer.Quickstart.Account
                 throw new Exception("Could not link external login: " + string.Join(", ", added.Errors.Select(e => e.Description)));
             }
 
-            return user;
+            return (user, isNew);
         }
 
         // if the external login is OIDC-based, there are certain things we need to preserve to make logout work

@@ -17,10 +17,13 @@ namespace IdentityServer.Quickstart.Mail
         Task<MailState> SendMail(string email, NewAccountMail mailBody);
         Task<MailState> SendMail(string email, ResetPasswordMailModel mailBody);
         Task SendNewSeasonMails(string listDeadline, string seasonStart);
+        void NotifyNewUser(string email, string name, string signedUpWith, string system);
     }
 
     public class MailService : IMailService
     {
+        private const string OperatorAddress = "simonheiss87@gmail.com";
+
         private readonly IMailRenderer _emailEngine;
         private readonly ILogger _logger;
         private readonly IMongoCollection<MongoUser> _userStore;
@@ -80,33 +83,38 @@ namespace IdentityServer.Quickstart.Mail
             }
         }
 
-        private async Task<MailState> SendMailForReal<T>(string email, string name, string subject, bool sendBccCopy,
-            string emailPath, T mailBody) where T : MailModelBase
+        /// <summary>
+        /// Tells the operator about a new account. Runs in the background: signing in must neither wait for the
+        /// mail server nor fail with it.
+        /// </summary>
+        public void NotifyNewUser(string email, string name, string signedUpWith, string system)
         {
+            var stage = Environment.GetEnvironmentVariable("IDENTITY_BASE_URI");
             var mailMessage = new MimeMessage();
-            var bodyBuilder = new BodyBuilder();
-            
-            var emailText = await _emailEngine.RenderViewToStringAsync(emailPath, mailBody);
+            mailMessage.To.Add(new MailboxAddress("Simon", OperatorAddress));
+            mailMessage.Subject = $"Neuer User bei {system}: {email}";
+            mailMessage.Body = new TextPart("plain")
+            {
+                Text = $"Name: {name}\nE-Mail: {email}\nAnmeldung über: {signedUpWith}\nSystem: {system}\n\n" +
+                       $"Verwalten: https://{stage}/admin\n",
+            };
 
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Send(mailMessage);
+                }
+                catch (Exception e)
+                {
+                    _logger.LogError(e, "New user notice failed");
+                }
+            });
+        }
+
+        private static async Task Send(MimeMessage mailMessage)
+        {
             mailMessage.From.Add(new MailboxAddress("Fading Flame", "info@fading-flame.com"));
-            if (_isTestMode)
-            {
-                mailMessage.To.Add(new MailboxAddress("simonheiss87@gmail.com", "simonheiss87@gmail.com"));
-            }
-            else
-            {
-                mailMessage.To.Add(new MailboxAddress(name, email));
-            }
-
-            if (sendBccCopy)
-            {
-                mailMessage.Bcc.Add(new MailboxAddress("Simon", "simonheiss87@gmail.com"));
-            }
-
-            mailMessage.Subject = subject;
-            bodyBuilder.HtmlBody = emailText;
-            
-            mailMessage.Body = bodyBuilder.ToMessageBody();
             // MailKit 4.4+ sends REQUIRETLS (RFC 8689) by default. Strato accepts the mail,
             // then silently drops it. Opting out with this header makes Strato deliver it.
             mailMessage.Headers.Add("TLS-Required", "No");
@@ -116,6 +124,35 @@ namespace IdentityServer.Quickstart.Mail
             await smtpClient.AuthenticateAsync("info@fading-flame.com", Environment.GetEnvironmentVariable("MAIL_PASSWORD"));
             await smtpClient.SendAsync(mailMessage);
             await smtpClient.DisconnectAsync(true);
+        }
+
+        private async Task<MailState> SendMailForReal<T>(string email, string name, string subject, bool sendBccCopy,
+            string emailPath, T mailBody) where T : MailModelBase
+        {
+            var mailMessage = new MimeMessage();
+            var bodyBuilder = new BodyBuilder();
+            
+            var emailText = await _emailEngine.RenderViewToStringAsync(emailPath, mailBody);
+
+            if (_isTestMode)
+            {
+                mailMessage.To.Add(new MailboxAddress(OperatorAddress, OperatorAddress));
+            }
+            else
+            {
+                mailMessage.To.Add(new MailboxAddress(name, email));
+            }
+
+            if (sendBccCopy)
+            {
+                mailMessage.Bcc.Add(new MailboxAddress("Simon", OperatorAddress));
+            }
+
+            mailMessage.Subject = subject;
+            bodyBuilder.HtmlBody = emailText;
+            
+            mailMessage.Body = bodyBuilder.ToMessageBody();
+            await Send(mailMessage);
 
             return MailState.Sent;
         }
